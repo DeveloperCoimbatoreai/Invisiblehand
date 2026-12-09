@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INVISIBLE HAND — VirtualFit: Spatial Try-On</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --sans:"Inter",system-ui,-apple-system,sans-serif;
+  --MH:min(78vh,62vw);
+  --CW:min(14.8vw,33vh);
+  --room:url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_080623_c94c85a3-23d5-4a0c-afff-41be1b5b8191.png&w=2400&q=85");
+  --model:url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_080717_e02cb856-b812-4c9b-9b86-8a741c7f65eb.png&w=2688&q=85");
+  --garm:url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_080719_f5a4cca2-cf42-4957-ab3b-ddec34d2b71a.png&w=2048&q=85");
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:#e9e4dc;
+  color:#fff;
+  font-family:var(--sans);
+  overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  user-select:none;
+}
+button,input,select,textarea{
+  font:inherit;
+  color:inherit;
+  background:none;
+  border:none;
+  outline:none;
+}
+@media (pointer:fine){
+  html,body,button{cursor:none}
+  input,select,textarea{cursor:text}
+}
+
+/* 1. Room background */
+.room{
+  position:fixed;
+  inset:-3%;
+  background:var(--room) center/cover no-repeat;
+  filter:blur(2.5px) saturate(1.05);
+  transform:scale(1.08);
+  will-change:transform;
+  z-index:1;
+}
+.room::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(70% 60% at 50% 45%, rgba(255,252,246,.10), rgba(40,30,20,.16));
+}
+
+/* 2. Ghosted FIT word */
+.ghost{
+  position:fixed;
+  left:50%;
+  top:calc(50% - var(--MH) * .42);
+  transform:translate(-50%, 0);
+  z-index:2;
+  pointer-events:none;
+  font-weight:900;
+  font-size:calc(var(--MH) * .42);
+  line-height:.8;
+  letter-spacing:-.04em;
+  color:rgba(255,255,255,.3);
+  -webkit-text-stroke:1px rgba(255,255,255,.35);
+  text-shadow:0 1px 0 rgba(255,255,255,.35);
+  white-space:nowrap;
+  will-change:transform;
+}
+.ghost span{display:inline-block;will-change:transform}
+
+/* 3. Glass material */
+.glass{
+  background:linear-gradient(155deg, rgba(250,248,245,.30), rgba(150,144,136,.20) 48%, rgba(205,200,192,.24));
+  -webkit-backdrop-filter:blur(22px) saturate(1.5);
+  backdrop-filter:blur(22px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.12), 0 20px 50px -24px rgba(40,30,20,.45);
+}
+
+/* Brand mark */
+.brand{
+  position:fixed;
+  top:4.2vh;
+  left:max(18px,1.8vw);
+  z-index:35;
+  pointer-events:none;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  text-shadow:0 1px 10px rgba(30,24,18,.22);
+}
+.brand-name{
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.18em;
+  color:rgba(255,255,255,.96);
+  line-height:1.1;
+}
+.brand-tag{
+  font-size:10px;
+  font-weight:500;
+  letter-spacing:.06em;
+  color:rgba(255,255,255,.78);
+}
+
+/* 4. Tabs */
+.tabs{
+  position:fixed;
+  left:50%;
+  top:4.2vh;
+  transform:translateX(-50%);
+  z-index:30;
+  padding:5px;
+  border-radius:999px;
+  display:flex;
+  align-items:center;
+  gap:2px;
+  max-width:calc(100vw - 32px);
+  transition:opacity .35s var(--ease), transform .35s var(--ease);
+}
+.tabs.hidden{
+  opacity:0;
+  pointer-events:none;
+  transform:translateX(-50%) translateY(-10px);
+}
+.tabs .pill{
+  position:absolute;
+  top:5px;
+  left:0;
+  height:38px;
+  border-radius:999px;
+  background:rgba(255,255,255,.92);
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.3);
+  transition:transform .6s var(--ease), width .6s var(--ease);
+  pointer-events:none;
+  z-index:0;
+}
+.tabs button{
+  position:relative;
+  z-index:1;
+  height:38px;
+  padding:0 22px;
+  border-radius:999px;
+  font-weight:500;
+  font-size:14px;
+  color:rgba(30,30,32,.72);
+  white-space:nowrap;
+  transition:color .35s var(--ease);
+}
+.tabs button.active{color:#111}
+
+/* 5. Rail */
+.rail{
+  position:fixed;
+  left:max(18px,1.8vw);
+  top:50%;
+  transform:translateY(-50%);
+  z-index:70;
+  padding:8px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  border-radius:999px;
+}
+.rail button{
+  position:relative;
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  color:rgba(30,30,32,.8);
+  transition:background .3s var(--ease), color .3s var(--ease), transform .25s var(--ease);
+}
+.rail button:hover{background:rgba(255,255,255,.35)}
+.rail button.active{background:rgba(255,255,255,.9);color:#111}
+.rail button svg{width:20px;height:20px;display:block}
+.rail .badge{
+  position:absolute;
+  top:4px;
+  right:4px;
+  min-width:16px;
+  height:16px;
+  padding:0 4px;
+  border-radius:999px;
+  background:#111;
+  color:#fff;
+  font-size:10px;
+  font-weight:700;
+  display:grid;
+  place-items:center;
+  opacity:0;
+  transform:scale(.6);
+  transition:opacity .25s var(--ease), transform .25s var(--ease);
+}
+.rail .badge.show{opacity:1;transform:scale(1)}
+
+/* 6. Stage & Arc */
+.stage{
+  position:fixed;
+  inset:0;
+  z-index:10;
+  touch-action:pan-y;
+  transition:opacity .4s var(--ease);
+}
+.stage.hidden{opacity:0;pointer-events:none}
+.arc{position:absolute;left:50%;top:50%;width:0;height:0}
+.card{
+  position:absolute;
+  width:var(--CW);
+  height:calc(var(--CW) * 1.42);
+  left:calc(var(--CW) * -.5);
+  top:calc(var(--CW) * -.71);
+  border-radius:22px;
+  overflow:hidden;
+  will-change:transform,opacity,filter;
+}
+.card .g{
+  position:absolute;
+  left:8%;
+  right:8%;
+  top:5%;
+  height:66%;
+  background-repeat:no-repeat;
+  background-size:contain;
+  background-position:center;
+  filter:drop-shadow(0 14px 14px rgba(40,30,20,.22));
+  pointer-events:none;
+}
+.card .name,
+.card .price{
+  position:absolute;
+  left:10%;
+  right:10%;
+  text-align:center;
+  color:#fff;
+  text-shadow:0 1px 8px rgba(0,0,0,.18);
+  pointer-events:none;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.card .name{font-weight:500;font-size:calc(var(--CW) * .068);bottom:17%}
+.card .price{font-weight:700;font-size:calc(var(--CW) * .095);bottom:7%}
+.card .sheen{
+  position:absolute;
+  inset:-20%;
+  background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.5) 50%, transparent 60%);
+  transform:translateX(-100%);
+  pointer-events:none;
+}
+.card .sheen.run{animation:sheen 1s var(--ease) forwards}
+@keyframes sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+
+/* 7. Model + Garment-only colour sync */
+.model{
+  position:fixed;
+  left:50%;
+  bottom:0;
+  transform:translateX(-50%);
+  height:var(--MH);
+  aspect-ratio:524/1360;
+  z-index:50;
+  pointer-events:none;
+  transition:opacity .4s var(--ease);
+}
+.model.hidden{opacity:0}
+.model .fig{
+  position:absolute;
+  inset:0;
+  background-image:var(--model);
+  background-size:513% 111.76%;
+  background-position-y:100%;
+  background-repeat:no-repeat;
+  will-change:clip-path,transform;
+}
+#mCur{opacity:0}
+#mNext{clip-path:inset(0 0 100% 0)}
+/* Model garment-tint removed to prevent misaligned mask overlay on model */
+.model .grid{
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(0deg, transparent 0 5px, rgba(255,255,255,.22) 5px 6px);
+  mix-blend-mode:screen;
+  clip-path:inset(0 0 100% 0);
+  pointer-events:none;
+}
+.model .scan{
+  position:absolute;
+  left:-14%;
+  right:-14%;
+  top:0;
+  height:2px;
+  opacity:0;
+  background:linear-gradient(90deg, transparent, #fff 18%, #fff 82%, transparent);
+  box-shadow:0 0 18px 4px rgba(255,255,255,.75), 0 0 60px 10px rgba(190,225,255,.45);
+  transform:scaleX(.2);
+  pointer-events:none;
+}
+.model .scan::after{
+  content:"";
+  position:absolute;
+  left:10%;
+  right:10%;
+  bottom:2px;
+  height:calc(var(--MH) * .12);
+  background:linear-gradient(to top, rgba(220,238,255,.32), transparent);
+}
+
+/* 8. Arrows */
+.arrow{
+  position:fixed;
+  top:50%;
+  transform:translateY(-50%);
+  width:46px;
+  height:46px;
+  border-radius:50%;
+  z-index:30;
+  display:grid;
+  place-items:center;
+  color:#222;
+  transition:transform .25s var(--ease), background .25s var(--ease), opacity .3s var(--ease);
+}
+.arrow.hidden{opacity:0;pointer-events:none}
+.arrow:hover{background:rgba(255,255,255,.42)}
+.arrow:active{transform:translateY(-50%) scale(.92)}
+.arrow.prev{left:calc(max(18px,1.8vw) + 76px)}
+.arrow.next{right:max(18px,1.8vw)}
+.arrow svg{width:16px;height:16px;display:block}
+
+/* 9. Buy card */
+.buy{
+  position:fixed;
+  left:50%;
+  bottom:4.6vh;
+  transform:translateX(-50%);
+  z-index:60;
+  width:min(680px, calc(100vw - 32px));
+  display:flex;
+  align-items:center;
+  gap:22px;
+  padding:12px 22px 12px 12px;
+  border-radius:24px;
+  color:#fff;
+  text-shadow:0 1px 6px rgba(0,0,0,.18);
+  transition:opacity .35s var(--ease), transform .35s var(--ease);
+}
+.buy.hidden{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(16px)}
+.buy .thumb{
+  position:relative;
+  flex:0 0 64px;
+  width:64px;
+  height:64px;
+  border-radius:14px;
+  background:rgba(255,255,255,.3);
+  overflow:hidden;
+}
+.buy .thumb .tg{
+  position:absolute;
+  inset:6px;
+  background-repeat:no-repeat;
+  background-size:contain;
+  background-position:center;
+  will-change:transform;
+}
+.buy .info{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:4px}
+.buy .ln{position:relative;height:1.15em;overflow:hidden}
+.buy .ln span{
+  position:absolute;left:0;right:0;top:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  will-change:transform;
+}
+.buy .b-name{font-weight:600;font-size:16px}
+.buy .b-price{font-weight:500;font-size:14px;opacity:.9}
+.buy .grp{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.buy .lbl{font-weight:500;font-size:12px;opacity:.85}
+.buy .sizes{display:flex;gap:6px}
+.buy .sizes button{
+  width:30px;height:30px;border-radius:50%;
+  background:rgba(255,255,255,.22);color:#fff;
+  font-size:11px;font-weight:600;display:grid;place-items:center;
+  transition:background .25s var(--ease), color .25s var(--ease), transform .18s var(--ease);
+}
+.buy .sizes button.active{background:#fff;color:#111;text-shadow:none}
+.buy .sizes button:active{transform:scale(.9)}
+.buy .color-grp{min-width:116px}
+.buy .dots{display:flex;align-items:center;gap:10px;height:30px}
+.buy .dots button{
+  width:18px;height:18px;border-radius:50%;
+  transition:box-shadow .25s var(--ease), transform .2s var(--ease);
+}
+.buy .dots button.active{box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 0 4px rgba(0,0,0,.12)}
+.buy .dots button:active{transform:scale(.88)}
+.buy .add-btn{
+  flex:0 0 auto;height:38px;padding:0 16px;border-radius:999px;
+  background:rgba(255,255,255,.92);color:#111;
+  font-size:13px;font-weight:600;text-shadow:none;
+  box-shadow:0 4px 14px -6px rgba(0,0,0,.3);
+  transition:transform .2s var(--ease), background .25s var(--ease);
+  white-space:nowrap;
+}
+.buy .add-btn:hover{background:#fff}
+.buy .add-btn:active{transform:scale(.94)}
+
+/* Overlay Views (Home Mosaic & Profile) */
+.view-overlay{
+  position:fixed;
+  inset:0;
+  z-index:55;
+  overflow-y:auto;
+  padding:11vh max(24px,6vw) 6vh calc(max(18px,1.8vw) + 84px);
+  opacity:0;
+  pointer-events:none;
+  transform:translateY(16px);
+  transition:opacity .45s var(--ease), transform .45s var(--ease);
+}
+.view-overlay.open{
+  opacity:1;
+  pointer-events:auto;
+  transform:translateY(0);
+}
+.view-inner{
+  max-width:1160px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:24px;
+}
+.view-header{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:16px;
+}
+.view-title{
+  font-size:clamp(24px,3vw,36px);
+  font-weight:800;
+  letter-spacing:-.02em;
+  text-shadow:0 2px 14px rgba(30,24,18,.22);
+}
+.view-sub{
+  font-size:13px;
+  opacity:.85;
+  margin-top:4px;
+}
+.filter-pills{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.filter-pills button{
+  height:34px;
+  padding:0 16px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:500;
+  color:rgba(30,30,32,.78);
+  transition:all .25s var(--ease);
+}
+.filter-pills button.active{
+  background:rgba(255,255,255,.92);
+  color:#111;
+}
+
+/* Mosaic Grid */
+.mosaic-grid{
+  display:grid;
+  grid-template-columns:repeat(12, 1fr);
+  grid-auto-rows:170px;
+  gap:18px;
+}
+.m-card{
+  border-radius:22px;
+  overflow:hidden;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  padding:18px;
+  opacity:0;
+  transform:translateY(26px) scale(.97);
+  transition:transform .55s var(--ease), opacity .55s var(--ease), box-shadow .35s var(--ease);
+}
+.m-card.in-view{
+  opacity:1;
+  transform:translateY(0) scale(1);
+}
+.m-card.in-view:hover{
+  transform:translateY(-4px) scale(1);
+}
+.m-card.span-6{grid-column:span 6;grid-row:span 2}
+.m-card.span-4{grid-column:span 4;grid-row:span 2}
+.m-card.span-3{grid-column:span 3;grid-row:span 2}
+.m-card .mg{
+  position:absolute;
+  left:10%;
+  right:10%;
+  top:8%;
+  bottom:28%;
+  background-repeat:no-repeat;
+  background-size:contain;
+  background-position:center;
+  filter:drop-shadow(0 14px 14px rgba(40,30,20,.22));
+  transition:transform .45s var(--ease), opacity .4s var(--ease);
+}
+.m-card .mg-back{
+  opacity:0;
+  transform:scale(.96);
+}
+.m-card:hover .mg-front{
+  opacity:0;
+  transform:scale(1.04);
+}
+.m-card:hover .mg-back{
+  opacity:1;
+  transform:scale(1.04);
+}
+.m-card .m-badge{
+  position:absolute;
+  top:14px;
+  left:14px;
+  z-index:3;
+  padding:4px 10px;
+  border-radius:999px;
+  background:rgba(255,255,255,.22);
+  border:1px solid rgba(255,255,255,.35);
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  transition:transform .35s var(--ease), background .35s var(--ease);
+}
+.m-card:hover .m-badge{
+  transform:translateY(-2px);
+  background:rgba(255,255,255,.34);
+}
+.m-card .m-quick{
+  position:absolute;
+  left:16px;
+  right:16px;
+  bottom:66px;
+  z-index:4;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  opacity:0;
+  transform:translateY(8px);
+  pointer-events:none;
+  transition:opacity .32s var(--ease), transform .32s var(--ease);
+}
+.m-card:hover .m-quick{
+  opacity:1;
+  transform:translateY(0);
+  pointer-events:auto;
+}
+.m-card .m-dots{
+  display:flex;
+  gap:6px;
+  padding:5px 8px;
+  border-radius:999px;
+  background:rgba(20,18,16,.28);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
+}
+.m-card .m-dots button{
+  width:13px;
+  height:13px;
+  border-radius:50%;
+  transition:transform .2s var(--ease), box-shadow .2s var(--ease);
+}
+.m-card .m-dots button.active{
+  box-shadow:0 0 0 1.5px #fff;
+  transform:scale(1.12);
+}
+.m-card .m-qadd{
+  height:28px;
+  padding:0 12px;
+  border-radius:999px;
+  background:rgba(255,255,255,.92);
+  color:#111;
+  font-size:11px;
+  font-weight:700;
+  text-shadow:none;
+  transition:transform .2s var(--ease), background .2s var(--ease);
+}
+.m-card .m-qadd:hover{background:#fff;transform:scale(1.04)}
+.m-card .m-meta{
+  position:relative;
+  z-index:2;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:10px;
+  text-shadow:0 1px 8px rgba(0,0,0,.22);
+}
+.m-card .m-cat{font-size:10px;text-transform:uppercase;letter-spacing:.12em;opacity:.78}
+.m-card .m-name{font-size:16px;font-weight:600;margin-top:2px}
+.m-card .m-price{font-size:15px;font-weight:700;white-space:nowrap}
+
+/* Product Detail Modal */
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  z-index:85;
+  background:rgba(20,16,12,.32);
+  display:grid;
+  place-items:center;
+  padding:20px;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .35s var(--ease);
+}
+.modal-backdrop.open{opacity:1;pointer-events:auto}
+.pd-modal{
+  width:min(820px, 100%);
+  border-radius:26px;
+  padding:26px;
+  display:grid;
+  grid-template-columns:1fr 1.1fr;
+  gap:26px;
+  color:#fff;
+  position:relative;
+  text-shadow:0 1px 6px rgba(0,0,0,.18);
+}
+.pd-close{
+  position:absolute;
+  top:16px;
+  right:16px;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  background:rgba(255,255,255,.22);
+  display:grid;
+  place-items:center;
+  font-size:18px;
+}
+.pd-visual{
+  border-radius:20px;
+  background:rgba(255,255,255,.16);
+  min-height:280px;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.pd-visual .pd-img{
+  width:100%;
+  height:220px;
+  background-repeat:no-repeat;
+  background-size:contain;
+  background-position:center;
+  filter:drop-shadow(0 16px 18px rgba(40,30,20,.25));
+}
+.pd-side-toggle{
+  display:flex;
+  gap:6px;
+  margin-top:12px;
+}
+.pd-side-toggle button{
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+  background:rgba(255,255,255,.2);
+}
+.pd-side-toggle button.active{
+  background:#fff;
+  color:#111;
+  text-shadow:none;
+}
+.pd-info{
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  justify-content:center;
+}
+.pd-cat{font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+.pd-title{font-size:24px;font-weight:700;line-height:1.15}
+.pd-price{font-size:20px;font-weight:700}
+.pd-desc{font-size:13px;line-height:1.55;opacity:.9}
+.pd-actions{display:flex;gap:10px;margin-top:6px;flex-wrap:wrap}
+.btn-primary{
+  height:40px;padding:0 20px;border-radius:999px;
+  background:rgba(255,255,255,.94);color:#111;
+  font-size:13px;font-weight:700;text-shadow:none;
+}
+.btn-secondary{
+  height:40px;padding:0 18px;border-radius:999px;
+  background:rgba(255,255,255,.22);color:#fff;
+  font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.4);
+}
+
+/* Profile Page */
+.profile-grid{
+  display:grid;
+  grid-template-columns:repeat(12, 1fr);
+  gap:18px;
+}
+.p-panel{
+  border-radius:24px;
+  padding:22px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  text-shadow:0 1px 6px rgba(0,0,0,.16);
+}
+.p-span-12{grid-column:span 12}
+.p-span-6{grid-column:span 6}
+.p-header{
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:16px;
+}
+.p-user{display:flex;align-items:center;gap:16px}
+.p-avatar{
+  width:64px;height:64px;border-radius:50%;
+  background:rgba(255,255,255,.88);color:#111;
+  font-size:22px;font-weight:800;display:grid;place-items:center;
+  text-shadow:none;
+}
+.p-fields{
+  display:grid;
+  grid-template-columns:repeat(2, 1fr);
+  gap:12px;
+}
+.p-field{display:flex;flex-direction:column;gap:4px}
+.p-field label{font-size:11px;opacity:.78;text-transform:uppercase;letter-spacing:.08em}
+.p-field input, .p-field select{
+  padding:9px 12px;
+  border-radius:12px;
+  background:rgba(255,255,255,.18);
+  border:1px solid rgba(255,255,255,.3);
+  font-size:13px;
+}
+.p-stats{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:12px;
+}
+.p-stat{
+  padding:14px;
+  border-radius:16px;
+  background:rgba(255,255,255,.16);
+  text-align:center;
+}
+.p-stat strong{font-size:22px;display:block}
+.p-stat span{font-size:11px;opacity:.82}
+.order-card{
+  padding:14px;
+  border-radius:16px;
+  background:rgba(255,255,255,.15);
+  border:1px solid rgba(255,255,255,.25);
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.order-top{display:flex;justify-content:space-between;font-size:13px;font-weight:700}
+.order-meta{font-size:12px;opacity:.85}
+
+/* Cart & Checkout Drawer */
+.cart-backdrop{
+  position:fixed;inset:0;z-index:75;
+  background:rgba(20,16,12,.18);
+  opacity:0;pointer-events:none;
+  transition:opacity .35s var(--ease);
+}
+.cart-backdrop.open{opacity:1;pointer-events:auto}
+.cart-drawer{
+  position:fixed;
+  top:4.2vh;
+  right:max(18px,1.8vw);
+  bottom:4.6vh;
+  width:min(400px, calc(100vw - 36px));
+  z-index:80;
+  border-radius:24px;
+  padding:20px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  color:#fff;
+  text-shadow:0 1px 6px rgba(0,0,0,.18);
+  transform:translateX(calc(100% + 40px));
+  opacity:0;
+  pointer-events:none;
+  transition:transform .45s var(--ease), opacity .35s var(--ease);
+}
+.cart-drawer.open{transform:translateX(0);opacity:1;pointer-events:auto}
+.cart-head{display:flex;align-items:center;justify-content:space-between}
+.cart-head h2{font-size:15px;font-weight:700;letter-spacing:.08em}
+.cart-close{
+  width:32px;height:32px;border-radius:50%;
+  background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:16px;
+}
+.cart-list{
+  flex:1 1 auto;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px;
+}
+.cart-empty{margin:auto;text-align:center;font-size:13px;opacity:.8;line-height:1.5}
+.cart-item{
+  display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+}
+.cart-item .cthumb{
+  width:46px;height:46px;border-radius:10px;background:rgba(255,255,255,.28);
+  position:relative;flex:0 0 46px;overflow:hidden;
+}
+.cart-item .cthumb .tg{
+  position:absolute;inset:4px;background-repeat:no-repeat;background-size:contain;background-position:center;
+}
+.cart-item .cmeta{flex:1 1 auto;min-width:0}
+.cart-item .cname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-item .csub{font-size:11px;opacity:.85;margin-top:2px}
+.cart-item .cqty{display:flex;align-items:center;gap:6px}
+.cart-item .cqty button{
+  width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.25);
+  font-size:13px;font-weight:600;display:grid;place-items:center;
+}
+.cart-item .cqty span{font-size:12px;font-weight:600;min-width:14px;text-align:center}
+.cart-foot{border-top:1px solid rgba(255,255,255,.28);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.cart-row{display:flex;justify-content:space-between;font-size:13px;opacity:.9}
+.cart-total{display:flex;justify-content:space-between;font-size:15px;font-weight:700;margin-top:2px}
+.cart-checkout{
+  width:100%;height:40px;border-radius:999px;margin-top:4px;
+  background:rgba(255,255,255,.92);color:#111;font-size:13px;font-weight:700;text-shadow:none;
+}
+.checkout-form{display:flex;flex-direction:column;gap:10px}
+.checkout-form input, .checkout-form select{
+  width:100%;padding:9px 12px;border-radius:12px;
+  background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);font-size:13px;
+}
+.confirm-check{
+  width:56px;height:56px;border-radius:50%;margin:8px auto;
+  background:rgba(255,255,255,.92);color:#111;font-size:26px;font-weight:800;
+  display:grid;place-items:center;text-shadow:none;
+  animation:popIn .5s var(--ease) forwards;
+}
+@keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* 10. Custom cursor */
+.cur{
+  position:fixed;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;
+  z-index:100;pointer-events:none;display:grid;place-items:center;opacity:0;
+  will-change:transform,opacity;
+}
+@media (pointer:coarse){.cur{display:none}}
+.cur .ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1.5px solid rgba(255,255,255,.95);
+  background:rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 6px 20px -8px rgba(0,0,0,.35);
+  transition:transform .5s var(--ease), background .5s var(--ease);
+}
+.cur .dot{
+  width:6px;height:6px;border-radius:50%;background:#fff;
+  transition:transform .4s var(--ease), opacity .4s var(--ease);
+}
+.cur .txt{
+  position:absolute;font-weight:700;font-size:10px;letter-spacing:.12em;
+  opacity:0;transform:scale(.6);
+  transition:transform .45s var(--ease), opacity .45s var(--ease);white-space:nowrap;
+}
+.cur .t-try{color:#111}
+.cur .t-drag{color:#fff}
+.cur.try .ring{transform:scale(1.5);background:rgba(255,255,255,.92)}
+.cur.try .dot{opacity:0;transform:scale(0)}
+.cur.try .t-try{opacity:1;transform:scale(1)}
+.cur.drag .ring{transform:scale(1.2)}
+.cur.drag .dot{opacity:0;transform:scale(0)}
+.cur.drag .t-drag{opacity:1;transform:scale(1)}
+.cur.btn .ring{transform:scale(.6)}
+.cur.down .ring{transform:scale(1.05)}
+
+/* Responsive */
+@media (max-width:960px){
+  .mosaic-grid{grid-template-columns:repeat(6, 1fr)}
+  .m-card.span-6,.m-card.span-4,.m-card.span-3{grid-column:span 3}
+  .pd-modal{grid-template-columns:1fr}
+  .p-span-6{grid-column:span 12}
+  .p-stats{grid-template-columns:repeat(2, 1fr)}
+}
+@media (max-width:767px){
+  :root{--MH:min(62vh,128vw);--CW:min(30vw,170px)}
+  .brand{top:1.4vh;left:50%;transform:translateX(-50%);align-items:center}
+  .brand-name{font-size:11px}
+  .brand-tag{display:none}
+  .tabs{top:5.2vh;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs .pill{height:32px}
+  .tabs button{height:32px;padding:0 13px;font-size:12px}
+  .rail{left:10px;top:auto;bottom:calc(4.6vh + 150px);transform:none;padding:6px;gap:6px}
+  .rail button{width:34px;height:34px}
+  .rail button svg{width:17px;height:17px}
+  .arrow{display:none}
+  .buy{flex-wrap:wrap;gap:12px;padding:10px 14px}
+  .buy .thumb{flex:0 0 50px;width:50px;height:50px}
+  .buy .info{flex:1 1 120px}
+  .buy .add-btn{height:34px;padding:0 14px;font-size:12px}
+  .view-overlay{padding:11vh 16px 12vh 60px}
+  .mosaic-grid{grid-template-columns:1fr;grid-auto-rows:220px}
+  .m-card.span-6,.m-card.span-4,.m-card.span-3{grid-column:span 1;grid-row:span 1}
+  .p-fields{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="room" id="room"></div>
+<div class="ghost" id="ghost" aria-hidden="true"><span>F</span><span>I</span><span>T</span></div>
+
+<header class="brand" aria-label="INVISIBLE HAND">
+  <div class="brand-name">INVISIBLE HAND</div>
+  <div class="brand-tag">Behind Every Great Thing.</div>
+</header>
+
+<!-- Top Category Bar (Bottoms removed as specified) -->
+<nav class="tabs glass" id="tabs" aria-label="Product categories">
+  <div class="pill" id="tabPill"></div>
+  <button class="active" data-cat="Hoodies">Hoodies</button>
+  <button data-cat="T-shirts">T-shirts</button>
+  <button data-cat="Casual">Casual</button>
+  <button data-cat="Shirts">Shirts</button>
+  <button data-cat="Designer Shirt">Designer Shirt</button>
+</nav>
+
+<!-- Left Glass Tool Rail: Try-On, Cart, Home, Profile -->
+<aside class="rail glass" id="rail" aria-label="Tools">
+  <button class="active" id="railFit" title="Virtual Try-On" aria-label="Virtual Try-On">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 3.5L21 6.5l-2.2 4.2-2.3-1.2V20.5h-9V9.5l-2.3 1.2L3 6.5l4.5-3h1.8c.6 1.2 1.6 1.8 2.7 1.8s2.1-.6 2.7-1.8h1.8z"/></svg>
+  </button>
+  <button id="railCart" title="Shopping Cart" aria-label="Shopping Cart">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2.5 3.5h3l2.4 12.2a1.5 1.5 0 0 0 1.5 1.2h8.8a1.5 1.5 0 0 0 1.4-1.1L21 8H6.5"/></svg>
+    <span class="badge" id="cartBadge">0</span>
+  </button>
+  <button id="railHome" title="Home Catalogue" aria-label="Home Catalogue">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.5"/></svg>
+  </button>
+  <button id="railProfile" title="Customer Profile" aria-label="Customer Profile">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.5-3.5 4.2-5 7-5s5.5 1.5 7 5"/></svg>
+  </button>
+</aside>
+
+<!-- VirtualFit Hero Stage -->
+<main class="stage" id="stage">
+  <div class="arc" id="arc"></div>
+</main>
+
+<div class="model" id="model" aria-hidden="true">
+  <div class="fig" id="mCur"></div>
+  <div class="fig" id="mNext"></div>
+  <div class="garment-tint" id="mTint"></div>
+  <div class="grid" id="mGrid"></div>
+  <div class="scan" id="mScan"></div>
+</div>
+
+<button class="arrow prev glass" id="btnPrev" aria-label="Previous garment">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+</button>
+<button class="arrow next glass" id="btnNext" aria-label="Next garment">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+</button>
+
+<section class="buy glass" id="buy" aria-label="Selected product">
+  <div class="thumb"><div class="tg" id="bThumb"></div></div>
+  <div class="info">
+    <div class="ln b-name" id="bName"><span></span></div>
+    <div class="ln b-price" id="bPrice"><span></span></div>
+  </div>
+  <div class="grp">
+    <div class="lbl">Size</div>
+    <div class="sizes" id="bSizes">
+      <button data-size="S">S</button>
+      <button data-size="M" class="active">M</button>
+      <button data-size="L">L</button>
+      <button data-size="XL">XL</button>
+    </div>
+  </div>
+  <div class="grp color-grp">
+    <div class="ln lbl" id="bColorLbl"><span>Color</span></div>
+    <div class="dots" id="bDots"></div>
+  </div>
+  <button class="add-btn" id="bAdd">Add to Cart</button>
+</section>
+
+<!-- Home Catalogue Mosaic -->
+<section class="view-overlay" id="viewHome" aria-label="Product Catalogue">
+  <div class="view-inner">
+    <div class="view-header">
+      <div>
+        <h1 class="view-title">INVISIBLE HAND · COLLECTION</h1>
+        <p class="view-sub" id="homeCount">30 curated silhouettes across 6 categories</p>
+      </div>
+      <div class="filter-pills" id="homeFilters"></div>
+    </div>
+    <div class="mosaic-grid" id="mosaicGrid"></div>
+  </div>
+</section>
+
+<!-- Customer Profile & Order History -->
+<section class="view-overlay" id="viewProfile" aria-label="Customer Profile">
+  <div class="view-inner">
+    <div class="view-header">
+      <div>
+        <h1 class="view-title">CUSTOMER PROFILE</h1>
+        <p class="view-sub">Behind Every Great Thing — Member Atelier</p>
+      </div>
+    </div>
+    <div class="profile-grid">
+      <div class="p-panel glass p-span-12 p-header">
+        <div class="p-user">
+          <div class="p-avatar" id="pAvatar">AR</div>
+          <div>
+            <div style="font-size:18px;font-weight:700" id="pHeaderName">Aarav Rao</div>
+            <div style="font-size:13px;opacity:.82" id="pHeaderEmail">aarav.rao@invisiblehand.in</div>
+          </div>
+        </div>
+        <button class="btn-primary" id="pSaveBtn">Save Profile</button>
+      </div>
+
+      <div class="p-panel glass p-span-6">
+        <h3 style="font-size:14px;font-weight:700;letter-spacing:.08em">PERSONAL INFORMATION</h3>
+        <div class="p-fields">
+          <div class="p-field"><label>Full Name</label><input id="pName" value="Aarav Rao"></div>
+          <div class="p-field"><label>Email</label><input id="pEmail" value="aarav.rao@invisiblehand.in"></div>
+          <div class="p-field"><label>Phone Number</label><input id="pPhone" value="+91 98765 43210"></div>
+          <div class="p-field"><label>Gender (Optional)</label><select id="pGender"><option>Prefer not to say</option><option selected>Male</option><option>Female</option><option>Non-binary</option></select></div>
+          <div class="p-field"><label>Date of Birth</label><input type="date" id="pDob" value="1997-08-14"></div>
+        </div>
+      </div>
+
+      <div class="p-panel glass p-span-6">
+        <h3 style="font-size:14px;font-weight:700;letter-spacing:.08em">DELIVERY ADDRESS</h3>
+        <div class="p-fields">
+          <div class="p-field" style="grid-column:1/-1"><label>Full Address</label><input id="pAddr" value="42 Indiranagar 100 Feet Road"></div>
+          <div class="p-field"><label>City</label><input id="pCity" value="Bengaluru"></div>
+          <div class="p-field"><label>State</label><input id="pState" value="Karnataka"></div>
+          <div class="p-field"><label>PIN Code</label><input id="pPin" value="560038"></div>
+        </div>
+      </div>
+
+      <div class="p-panel glass p-span-12">
+        <h3 style="font-size:14px;font-weight:700;letter-spacing:.08em">ORDER HISTORY & STATUS</h3>
+        <div class="p-stats" id="pStats"></div>
+        <div id="pOrdersList" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+
+      <div class="p-panel glass p-span-12" style="flex-direction:row;justify-content:space-between;align-items:center;flex-wrap:wrap">
+        <div style="font-size:13px;opacity:.88">Account Settings: Notifications enabled · Password secured</div>
+        <div style="display:flex;gap:10px">
+          <button class="btn-secondary" onclick="alert('Password reset link sent to your email.')">Change Password</button>
+          <button class="btn-secondary" onclick="alert('Signed out of INVISIBLE HAND.')">Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Product Detail Modal -->
+<div class="modal-backdrop" id="pdBackdrop">
+  <div class="pd-modal glass" id="pdModal">
+    <button class="pd-close" id="pdClose" aria-label="Close">&times;</button>
+    <div class="pd-visual">
+      <div class="pd-img" id="pdImg"></div>
+      <div class="pd-side-toggle">
+        <button class="active" id="pdFrontBtn">Front</button>
+        <button id="pdBackBtn">Back</button>
+      </div>
+    </div>
+    <div class="pd-info">
+      <div class="pd-cat" id="pdCat"></div>
+      <div class="pd-title" id="pdTitle"></div>
+      <div class="pd-price" id="pdPrice"></div>
+      <p class="pd-desc" id="pdDesc"></p>
+      <div class="pd-actions">
+        <button class="btn-primary" id="pdTryOn">Try On in 3D</button>
+        <button class="btn-secondary" id="pdAddCart">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cart & Checkout Drawer -->
+<div class="cart-backdrop" id="cartBackdrop"></div>
+<aside class="cart-drawer glass" id="cartDrawer" aria-label="Shopping cart">
+  <div class="cart-head">
+    <h2 id="cartTitle">INVISIBLE HAND · BAG</h2>
+    <button class="cart-close" id="cartClose" aria-label="Close bag">&times;</button>
+  </div>
+  <div class="cart-list" id="cartList"></div>
+  <div class="cart-foot" id="cartFoot">
+    <div class="cart-row"><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
+    <div class="cart-row"><span>Delivery</span><span id="cartDelivery">₹0</span></div>
+    <div class="cart-total"><span>Total</span><span id="cartTotal">₹0</span></div>
+    <button class="cart-checkout" id="cartCheckout">Proceed to Checkout</button>
+  </div>
+</aside>
+
+<div class="cur" id="cur" aria-hidden="true">
+  <div class="ring"></div>
+  <div class="dot"></div>
+  <span class="txt t-try">TRY ON</span>
+  <span class="txt t-drag">DRAG</span>
+</div>
+
+<script>
+(() => {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+
+  // Centralized INR Formatter
+  const formatINR = (amount) => new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0
+  }).format(amount);
+
+  // Studio-style SVG garment generator (distinct silhouettes, typography, graphics, front/back)
+  function garmentSvg(type, primary, accent, printText = "", side = "front") {
+    const shade = "rgba(0,0,0,0.16)";
+    const hi = "rgba(255,255,255,0.22)";
+    const label = side === "back"
+      ? `<text x="100" y="76" text-anchor="middle" fill="${accent}" font-family="Inter,sans-serif" font-weight="800" font-size="10" letter-spacing="1.8" opacity=".85">INVISIBLE HAND</text>
+         <text x="100" y="90" text-anchor="middle" fill="${accent}" font-family="Inter,sans-serif" font-weight="500" font-size="6.5" letter-spacing="1" opacity=".65">BEHIND EVERY GREAT THING</text>`
+      : (printText ? `<text x="100" y="102" text-anchor="middle" fill="${accent}" font-family="Inter,sans-serif" font-weight="800" font-size="11" letter-spacing="1.5" opacity=".88">${printText}</text>` : "");
+
+    let shape = "";
+    if (type === "hoodie") {
+      shape = `
+        <path d="M68 38 C78 20 122 20 132 38 L168 58 L182 146 L154 152 L144 96 L144 196 L56 196 L56 96 L46 152 L18 146 L32 58 Z" fill="${primary}"/>
+        <path d="M74 36 C84 54 116 54 126 36 C116 24 84 24 74 36 Z" fill="${shade}"/>
+        <rect x="70" y="138" width="60" height="32" rx="8" fill="${shade}"/>`;
+    } else if (type === "tee") {
+      shape = `
+        <path d="M72 34 C84 44 116 44 128 34 L172 54 L158 96 L142 88 L142 194 L58 194 L58 88 L42 96 L28 54 Z" fill="${primary}"/>
+        <path d="M76 34 C86 48 114 48 124 34" fill="none" stroke="${accent}" stroke-width="4" opacity=".6"/>`;
+    } else if (type === "shirt") {
+      shape = `
+        <path d="M74 32 L126 32 L168 56 L180 148 L154 152 L144 96 L142 196 L58 196 L56 96 L46 152 L20 148 L32 56 Z" fill="${primary}"/>
+        <path d="M74 32 L100 56 L126 32" fill="none" stroke="${shade}" stroke-width="3"/>
+        <line x1="100" y1="56" x2="100" y2="196" stroke="${shade}" stroke-width="2"/>`;
+    } else if (type === "bottoms") {
+      shape = `
+        <path d="M56 28 L144 28 L158 206 L112 206 L100 88 L88 206 L42 206 Z" fill="${primary}"/>
+        <rect x="56" y="28" width="88" height="12" fill="${shade}"/>
+        <line x1="100" y1="40" x2="100" y2="88" stroke="${shade}" stroke-width="2"/>`;
+    } else {
+      shape = `
+        <path d="M70 36 C84 46 116 46 130 36 L170 58 L180 146 L154 150 L144 96 L144 194 L56 194 L56 96 L46 150 L20 146 L30 58 Z" fill="${primary}"/>`;
+    }
+
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220">
+      <defs>
+        <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${hi}"/><stop offset="55%" stop-color="transparent"/><stop offset="100%" stop-color="${shade}"/>
+        </linearGradient>
+      </defs>
+      ${shape}
+      ${label}
+    </svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  // Unified Product Catalogue across ALL 6 categories
+  const CATALOG = {
+    "Hoodies": [
+      {n:"Atelier Heavy Hoodie", p:2499, type:"hoodie", m:74.77, print:"IH · 01", desc:"480gsm loopback French terry with dropped shoulders and tonal embroidery.", c:[["Heather","#a9a9a8"],["Bone","#e6e1d6"],["Forest","#33463a"],["Obsidian","#1f1f21"]]},
+      {n:"Shadow Boxy Hoodie",   p:2799, type:"hoodie", m:74.77, print:"INVISIBLE", desc:"Oversized streetwear silhouette with double-lined hood and matte finish.", c:[["Charcoal","#3b3c3f"],["Ash","#c9c7c2"],["Espresso","#433831"],["Black","#1a1a1c"]]},
+      {n:"Monochrome Fleece",    p:2299, type:"hoodie", m:25.0,  print:"MONO", desc:"Minimalist brushed fleece engineered for clean everyday layering.", c:[["Chalk","#f4f2ee"],["Oat","#ddd3c2"],["Sage","#8c9a84"],["Ink","#222631"]]},
+      {n:"Typo Statement Hoodie",p:2999, type:"hoodie", m:74.77, print:"GREAT THING", desc:"Typography collection piece with puff-printed back manifesto.", c:[["Sand","#d9ccb4"],["Heather","#a9a9a8"],["Slate","#5d6670"],["Black","#1f1f21"]]},
+      {n:"Zero-Seam Pullover",   p:3199, type:"hoodie", m:25.0,  print:"", desc:"Architectural seamless construction with concealed kangaroo pocket.", c:[["Ecru","#ebe5d9"],["Stone","#b8b2a6"],["Moss","#5d6858"],["Midnight","#202738"]]}
+    ],
+    "T-shirts": [
+      {n:"Core 240gsm Tee",      p:999,  type:"tee", m:.37,   print:"", desc:"Combed organic cotton jersey with ribbed collar and tailored drape.", c:[["White","#f4f2ee"],["Ash","#c9c7c2"],["Charcoal","#3b3c3f"],["Navy","#27324d"]]},
+      {n:"Ringer Contrast Tee",  p:1299, type:"tee", m:99.35, print:"IH · NYC", desc:"Retro-modern ringer tee with contrast neck and sleeve binding.", c:[["Ivory","#f4f2ee"],["Cream","#efe6d3"],["Grey","#c9c7c2"],["Mint","#dce8dc"]]},
+      {n:"Typography Box Tee",   p:1499, type:"tee", m:.37,   print:"BEHIND", desc:"Oversized boxy fit featuring high-density chest typography.", c:[["Black","#1f1f21"],["Bone","#e6e1d6"],["Navy","#27324d"],["White","#f4f2ee"]]},
+      {n:"Graphic Atelier Tee",  p:1599, type:"tee", m:.37,   print:"ATELIER", desc:"Limited graphic print collection on heavyweight 280gsm cotton.", c:[["Stone","#c8c2b6"],["White","#f4f2ee"],["Forest","#33463a"],["Charcoal","#3b3c3f"]]},
+      {n:"Monochrome Crew",      p:1199, type:"tee", m:99.35, print:"00", desc:"Clean monochrome silhouette with subtle tonal back branding.", c:[["Chalk","#f2efe8"],["Slate","#5d6670"],["Sand","#d9ccb4"],["Black","#1f1f21"]]}
+    ],
+    "Bottoms": [
+      {n:"Charcoal Wool Trouser",p:2899, type:"bottoms", m:.37,   print:"", desc:"Tailored straight-leg trousers with crisp front crease.", c:[["Charcoal","#3a3c40"],["Black","#1d1e20"],["Slate","#5a6068"],["Taupe","#8b8276"]]},
+      {n:"Pleated Wide Pant",    p:3199, type:"bottoms", m:49.86, print:"", desc:"Double-pleated wide silhouette in fluid cotton-twill.", c:[["Sand","#c8beae"],["Bone","#e4ddd0"],["Olive","#646a52"],["Charcoal","#3a3c40"]]},
+      {n:"Utility Cargo Pant",   p:3499, type:"bottoms", m:74.77, print:"", desc:"Streetwear cargo with articulated knees and gusseted pockets.", c:[["Olive","#4e564a"],["Charcoal","#3a3c40"],["Khaki","#b6a88e"],["Black","#1f1f21"]]},
+      {n:"Relaxed Taper Chino",  p:2499, type:"bottoms", m:25.0,  print:"", desc:"Everyday stretch-twill chino with clean tapered hem.", c:[["Navy","#2b3447"],["Stone","#cfc7b8"],["Charcoal","#3a3c40"],["Olive","#555d4c"]]},
+      {n:"Studio Tailored Short",p:1899, type:"bottoms", m:99.35, print:"", desc:"Above-knee tailored short with concealed drawstring waist.", c:[["Stone","#8f8a82"],["Black","#1f1f21"],["Sand","#d6cab6"],["Navy","#27324d"]]}
+    ],
+    "Casual": [
+      {n:"Everyday Knit Sweater",p:2199, type:"sweater", m:25.0,  print:"", desc:"Fine-gauge cotton knit designed for effortless all-day comfort.", c:[["White","#f6f4ef"],["Oat","#ddd3c2"],["Sage","#b9c2ae"],["Black","#1f1f21"]]},
+      {n:"Weekend Ringer",       p:1299, type:"tee",     m:99.35, print:"WEEKEND", desc:"Soft-washed jersey with vintage-inspired contrast trims.", c:[["White","#f4f2ee"],["Cream","#efe6d3"],["Grey","#c9c7c2"],["Sage","#dce5dc"]]},
+      {n:"Lounge Terry Hoodie",  p:2299, type:"hoodie",  m:74.77, print:"", desc:"Relaxed fit French terry hoodie for studio and travel.", c:[["Heather","#a9a9a8"],["Bone","#e6e1d6"],["Forest","#33463a"],["Black","#1f1f21"]]},
+      {n:"Essential Crewneck",   p:1099, type:"tee",     m:.37,   print:"", desc:"Lightweight breathable tee with pre-shrunk finish.", c:[["White","#f4f2ee"],["Ash","#c9c7c2"],["Charcoal","#3b3c3f"],["Navy","#27324d"]]},
+      {n:"Relaxed Linen Pull",   p:2399, type:"shirt",   m:49.86, print:"", desc:"Airy linen-cotton blend for warm-weather layering.", c:[["White","#f7f6f1"],["Sand","#d9ccb4"],["Sky","#bcd0e2"],["Olive","#717556"]]}
+    ],
+    "Shirts": [
+      {n:"Pure Linen Shirt",     p:2299, type:"shirt", m:49.86, print:"", desc:"100% European flax linen with mother-of-pearl buttons.", c:[["White","#f7f6f1"],["Sand","#d9ccb4"],["Sky","#bcd0e2"],["Olive","#717556"]]},
+      {n:"Crisp Poplin Shirt",   p:2499, type:"shirt", m:49.86, print:"", desc:"High-thread-count cotton poplin with sharp structured collar.", c:[["White","#fafaf8"],["Ice Blue","#cfe0ee"],["Ash","#d2d2d0"],["Charcoal","#3b3c3f"]]},
+      {n:"Sandstone Oxford",     p:2399, type:"shirt", m:49.86, print:"", desc:"Textured Oxford weave with relaxed button-down collar.", c:[["Sand","#d9ccb4"],["Oat","#e5dccb"],["White","#f7f6f1"],["Olive","#717556"]]},
+      {n:"Studio Twill Overshirt",p:2799,type:"shirt", m:49.86, print:"", desc:"Heavyweight brushed twill overshirt with twin chest pockets.", c:[["Stone","#b5b0a6"],["Charcoal","#3b3c3f"],["Navy","#27324d"],["White","#f7f6f1"]]},
+      {n:"Breeze Camp Collar",   p:2199, type:"shirt", m:49.86, print:"", desc:"Open camp-collar silhouette in fluid modal-cotton.", c:[["Cloud","#eef1f4"],["Sky","#bcd0e2"],["Sand","#d9ccb4"],["Black","#1f1f21"]]}
+    ],
+    "Designer Shirt": [
+      {n:"Atelier Linen Drape",  p:3899, type:"shirt", m:49.86, print:"ATELIER", desc:"Runway-cut linen shirt with elongated cuffs and fluid drape.", c:[["Alabaster","#f7f6f1"],["Champagne","#e6dac5"],["Obsidian","#1d1e20"],["Sage","#9da894"]]},
+      {n:"Invisible Placket",    p:4299, type:"shirt", m:49.86, print:"", desc:"Concealed-button architectural shirt in Japanese cotton.", c:[["Optic White","#ffffff"],["Pearl","#e8e6e1"],["Slate","#4f5660"],["Ink","#1c2230"]]},
+      {n:"Draped Silk-Blend",    p:4999, type:"shirt", m:49.86, print:"", desc:"Lustrous silk-modal blend with minimalist mandarin collar.", c:[["Ivory","#f3ede0"],["Dune","#d5c6ad"],["Espresso","#433831"],["Black","#1a1a1c"]]},
+      {n:"Architectural Cut",    p:4499, type:"shirt", m:49.86, print:"IH", desc:"Asymmetric yoke construction with precision topstitching.", c:[["Chalk","#eceae4"],["Ash","#bdbbb6"],["Midnight","#22293a"],["Olive","#5e634c"]]},
+      {n:"Runway Collarless",    p:3999, type:"shirt", m:49.86, print:"", desc:"Clean collarless evening shirt with tailored back pleat.", c:[["Snow","#f8f8f6"],["Mist","#d9e2e8"],["Sand","#d9ccb4"],["Charcoal","#3b3c3f"]]}
+    ]
+  };
+
+  let activeCat = "Hoodies";
+  let ITEMS = CATALOG[activeCat];
+  const N = 5;
+  const TOTAL = 10;
+
+  // Persistent State (Cart, Orders, Profile)
+  const store = {
+    cart: JSON.parse(localStorage.getItem("ih_cart") || "[]"),
+    orders: JSON.parse(localStorage.getItem("ih_orders") || "[]"),
+    profile: JSON.parse(localStorage.getItem("ih_profile") || JSON.stringify({
+      name: "Aarav Rao",
+      email: "aarav.rao@invisiblehand.in",
+      phone: "+91 98765 43210",
+      gender: "Male",
+      dob: "1997-08-14",
+      addr: "42 Indiranagar 100 Feet Road",
+      city: "Bengaluru",
+      state: "Karnataka",
+      pin: "560038"
+    }))
+  };
+  const saveStore = () => {
+    localStorage.setItem("ih_cart", JSON.stringify(store.cart));
+    localStorage.setItem("ih_orders", JSON.stringify(store.orders));
+    localStorage.setItem("ih_profile", JSON.stringify(store.profile));
+  };
+
+  // DOM refs
+  const roomEl = document.getElementById("room");
+  const ghostEl = document.getElementById("ghost");
+  const ghostSpans = [...ghostEl.querySelectorAll("span")];
+  const tabsEl = document.getElementById("tabs");
+  const tabPill = document.getElementById("tabPill");
+  const tabBtns = [...tabsEl.querySelectorAll("button")];
+  const stageEl = document.getElementById("stage");
+  const arcEl = document.getElementById("arc");
+  const modelEl = document.getElementById("model");
+  const mCur = document.getElementById("mCur");
+  const mNext = document.getElementById("mNext");
+  const mTint = document.getElementById("mTint");
+  const mGrid = document.getElementById("mGrid");
+  const mScan = document.getElementById("mScan");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const buyEl = document.getElementById("buy");
+  const bThumb = document.getElementById("bThumb");
+  const bName = document.getElementById("bName");
+  const bPrice = document.getElementById("bPrice");
+  const bSizes = document.getElementById("bSizes");
+  const bColorLbl = document.getElementById("bColorLbl");
+  const bDots = document.getElementById("bDots");
+  const bAdd = document.getElementById("bAdd");
+  const curEl = document.getElementById("cur");
+
+  const railFit = document.getElementById("railFit");
+  const railCart = document.getElementById("railCart");
+  const railHome = document.getElementById("railHome");
+  const railProfile = document.getElementById("railProfile");
+  const cartBadge = document.getElementById("cartBadge");
+
+  const viewHome = document.getElementById("viewHome");
+  const viewProfile = document.getElementById("viewProfile");
+  const homeFilters = document.getElementById("homeFilters");
+  const mosaicGrid = document.getElementById("mosaicGrid");
+  const homeCount = document.getElementById("homeCount");
+
+  const pdBackdrop = document.getElementById("pdBackdrop");
+  const pdClose = document.getElementById("pdClose");
+  const pdImg = document.getElementById("pdImg");
+  const pdFrontBtn = document.getElementById("pdFrontBtn");
+  const pdBackBtn = document.getElementById("pdBackBtn");
+  const pdCat = document.getElementById("pdCat");
+  const pdTitle = document.getElementById("pdTitle");
+  const pdPrice = document.getElementById("pdPrice");
+  const pdDesc = document.getElementById("pdDesc");
+  const pdTryOn = document.getElementById("pdTryOn");
+  const pdAddCart = document.getElementById("pdAddCart");
+
+  const cartBackdrop = document.getElementById("cartBackdrop");
+  const cartDrawer = document.getElementById("cartDrawer");
+  const cartClose = document.getElementById("cartClose");
+  const cartTitle = document.getElementById("cartTitle");
+  const cartList = document.getElementById("cartList");
+  const cartFoot = document.getElementById("cartFoot");
+  const cartSubtotal = document.getElementById("cartSubtotal");
+  const cartDelivery = document.getElementById("cartDelivery");
+  const cartTotal = document.getElementById("cartTotal");
+  const cartCheckout = document.getElementById("cartCheckout");
+
+  // State
+  let W = window.innerWidth, H = window.innerHeight, XS = [];
+  let pos = 0, target = 0, intro = reduced ? 1 : 0;
+  let shownKey = null;
+  let selectedSize = "M";
+  let selectedColorIdx = 0;
+  let dragging = false, dragStartX = 0, dragStartPos = 0, lastX = 0, lastT = 0, vel = 0, moved = 0;
+  let wheelAcc = 0, lastWheelStep = 0;
+  let ptrX = 0, ptrY = 0, sx = 0, sy = 0;
+  let curX = W / 2, curY = H / 2, curTX = W / 2, curTY = H / 2;
+  let scanAnims = [];
+  let currentView = "tryon"; // "tryon" | "home" | "profile"
+  let cartMode = "bag"; // "bag" | "checkout" | "confirm"
+  let lastOrder = null;
+  let pdContext = null;
+
+  const mod = (n, m) => ((n % m) + m) % m;
+
+  function setGarmentVisual(el, item, colorHex, side = "front") {
+    const accent = colorHex === "#ffffff" || colorHex === "#f4f2ee" || colorHex === "#f6f4ef" || colorHex === "#f7f6f1"
+      ? "#222224" : "#ffffff";
+    el.style.backgroundImage = garmentSvg(item.type, colorHex, accent, item.print, side);
+  }
+
+  // Model tint disabled (clean model presentation)
+  function syncModelColor() {}
+
+  // Build 10 arc cards
+  const cards = [];
+  for (let i = 0; i < TOTAL; i++) {
+    const el = document.createElement("div");
+    el.className = "card glass";
+    el.dataset.idx = i;
+    el.innerHTML = `<div class="g"></div><div class="name"></div><div class="price"></div><div class="sheen"></div>`;
+    const sheen = el.querySelector(".sheen");
+    el.addEventListener("pointerenter", () => {
+      if (!reduced) {
+        sheen.classList.remove("run");
+        void sheen.offsetWidth;
+        sheen.classList.add("run");
+      }
+      if (!dragging) setCursorMode("try");
+    });
+    el.addEventListener("pointerleave", () => {
+      if (!dragging) setCursorMode("drag");
+    });
+    arcEl.appendChild(el);
+    cards.push({
+      el,
+      g: el.querySelector(".g"),
+      name: el.querySelector(".name"),
+      price: el.querySelector(".price"),
+      seed: i * 1.37
+    });
+  }
+
+  function populateCards() {
+    for (let i = 0; i < TOTAL; i++) {
+      const item = ITEMS[i % N];
+      const c = cards[i];
+      setGarmentVisual(c.g, item, item.c[0][1]);
+      c.name.textContent = item.n;
+      c.price.textContent = formatINR(item.p);
+    }
+  }
+
+  function updateMetrics() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    const isPhone = W <= 767;
+    const cw = isPhone ? Math.min(W * 0.30, 170) : Math.min(W * 0.148, H * 0.33);
+    document.documentElement.style.setProperty("--CW", `${cw}px`);
+    const mult = isPhone ? [0, .36, .5, .56, .6, .62] : [0, .215, .345, .432, .49, .52];
+    XS = mult.map(v => v * W);
+    positionTabPill();
+  }
+
+  function xAt(a) {
+    if (a <= 0) return XS[0];
+    if (a >= 5) return XS[5];
+    const i = Math.floor(a);
+    return XS[i] + (XS[i + 1] - XS[i]) * (a - i);
+  }
+
+  function positionTabPill() {
+    const active = tabsEl.querySelector("button.active");
+    if (!active) return;
+    tabPill.style.width = `${active.offsetWidth}px`;
+    tabPill.style.transform = `translateX(${active.offsetLeft}px)`;
+  }
+
+  function rollText(container, text) {
+    const oldSpan = container.querySelector("span");
+    if (reduced || !oldSpan || !oldSpan.textContent) {
+      container.innerHTML = `<span>${text}</span>`;
+      return;
+    }
+    if (oldSpan.textContent === text) return;
+    const newSpan = document.createElement("span");
+    newSpan.textContent = text;
+    container.appendChild(newSpan);
+    const ease = "cubic-bezier(.2,.8,.2,1)";
+    oldSpan.animate([{transform:"translateY(0)"}, {transform:"translateY(-110%)"}], {duration:620, easing:ease, fill:"forwards"}).onfinish = () => oldSpan.remove();
+    newSpan.animate([{transform:"translateY(110%)"}, {transform:"translateY(0)"}], {duration:620, easing:ease, fill:"forwards"});
+  }
+
+  function updateBuyCard(item, colorIdx = 0) {
+    selectedColorIdx = colorIdx;
+    const hex = item.c[colorIdx][1];
+    setGarmentVisual(bThumb, item, hex);
+    syncModelColor(hex);
+    if (!reduced) {
+      bThumb.animate([{transform:"translateY(70%) scale(.8)"}, {transform:"translateY(0) scale(1)"}], {duration:650, easing:"cubic-bezier(.2,.8,.2,1)"});
+    }
+    rollText(bName, item.n);
+    rollText(bPrice, formatINR(item.p));
+    rollText(bColorLbl, `Color · ${item.c[colorIdx][0]}`);
+    bDots.innerHTML = "";
+    item.c.forEach(([cname, chex], idx) => {
+      const btn = document.createElement("button");
+      btn.style.background = chex;
+      btn.title = cname;
+      btn.setAttribute("aria-label", cname);
+      if (idx === colorIdx) btn.classList.add("active");
+      btn.addEventListener("click", () => {
+        selectedColorIdx = idx;
+        bDots.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", j === idx));
+        rollText(bColorLbl, `Color · ${cname}`);
+        // Real-time synchronization: thumbnail, active 3D card, and central model
+        setGarmentVisual(bThumb, item, chex);
+        const activeIdx = mod(Math.round(target), N);
+        cards.forEach((c, ci) => {
+          if (ci % N === activeIdx) setGarmentVisual(c.g, item, chex);
+        });
+        syncModelColor(chex);
+      });
+      bDots.appendChild(btn);
+    });
+  }
+
+  function runTryOn(item, colorIdx = 0) {
+    updateBuyCard(item, colorIdx);
+    scanAnims.forEach(a => a.cancel());
+    scanAnims = [];
+
+    if (reduced) {
+      mCur.style.backgroundPositionX = `${item.m}%`;
+      mCur.style.opacity = "1";
+      mNext.style.clipPath = "inset(0 0 100% 0)";
+      return;
+    }
+
+    mNext.style.backgroundPositionX = `${item.m}%`;
+    const scanEase = "cubic-bezier(.65,0,.35,1)";
+    const aClip = mNext.animate([{clipPath:"inset(0 0 100% 0)"}, {clipPath:"inset(0 0 0% 0)"}], {duration:950, easing:scanEase, fill:"forwards"});
+    const aGrid = mGrid.animate([{clipPath:"inset(0 0 100% 0)", offset:0}, {clipPath:"inset(0 0 0% 0)", offset:.5}, {clipPath:"inset(100% 0 0 0)", offset:1}], {duration:1092, easing:scanEase});
+    const aScan = mScan.animate([
+      {top:"0%", transform:"scaleX(.2)", opacity:0, offset:0},
+      {top:"6%", transform:"scaleX(1)", opacity:1, offset:.08},
+      {top:"94%", transform:"scaleX(1)", opacity:1, offset:.92},
+      {top:"100%", transform:"scaleX(.2)", opacity:0, offset:1}
+    ], {duration:950, easing:scanEase});
+    const aSettle = mNext.animate([{transform:"scale(1.012)"}, {transform:"scale(1)"}], {duration:1250, easing:"ease-out"});
+
+    scanAnims = [aClip, aGrid, aScan, aSettle];
+    aClip.onfinish = () => {
+      mCur.style.backgroundPositionX = `${item.m}%`;
+      mCur.style.opacity = "1";
+      scanAnims.forEach(a => a.cancel());
+      scanAnims = [];
+    };
+  }
+
+  // View Switching
+  function switchView(view) {
+    currentView = view;
+    const isTryOn = view === "tryon";
+    stageEl.classList.toggle("hidden", !isTryOn);
+    modelEl.classList.toggle("hidden", !isTryOn);
+    buyEl.classList.toggle("hidden", !isTryOn);
+    tabsEl.classList.toggle("hidden", !isTryOn);
+    btnPrev.classList.toggle("hidden", !isTryOn);
+    btnNext.classList.toggle("hidden", !isTryOn);
+
+    viewHome.classList.toggle("open", view === "home");
+    viewProfile.classList.toggle("open", view === "profile");
+
+    railFit.classList.toggle("active", view === "tryon");
+    railHome.classList.toggle("active", view === "home");
+    railProfile.classList.toggle("active", view === "profile");
+    if (view === "profile") renderProfile();
+  }
+
+  railFit.addEventListener("click", () => switchView("tryon"));
+  railHome.addEventListener("click", () => switchView("home"));
+  railProfile.addEventListener("click", () => switchView("profile"));
+
+  // Home Mosaic Catalogue
+  let homeFilter = "All";
+  function renderHome() {
+    const cats = ["All", ...Object.keys(CATALOG)];
+    homeFilters.innerHTML = "";
+    cats.forEach(cat => {
+      const b = document.createElement("button");
+      b.className = `glass ${homeFilter === cat ? "active" : ""}`;
+      b.textContent = cat;
+      b.addEventListener("click", () => {
+        homeFilter = cat;
+        renderHome();
+      });
+      homeFilters.appendChild(b);
+    });
+
+    const list = [];
+    Object.entries(CATALOG).forEach(([cat, items]) => {
+      if (homeFilter === "All" || homeFilter === cat) {
+        items.forEach((item, idx) => list.push({cat, item, idx}));
+      }
+    });
+    homeCount.textContent = `${list.length} curated silhouettes`;
+    mosaicGrid.innerHTML = "";
+    const spans = ["span-6", "span-3", "span-3", "span-4", "span-4", "span-4"];
+    list.forEach((entry, i) => {
+      let activeColorIdx = 0;
+      const card = document.createElement("div");
+      card.className = `m-card glass ${spans[i % spans.length]}`;
+      card.innerHTML = `
+        <span class="m-badge">${entry.cat}</span>
+        <div class="mg mg-front"></div>
+        <div class="mg mg-back"></div>
+        <div class="m-quick">
+          <div class="m-dots"></div>
+          <button class="m-qadd">+ Bag</button>
+        </div>
+        <div class="m-meta">
+          <div>
+            <div class="m-name">${entry.item.n}</div>
+          </div>
+          <div class="m-price">${formatINR(entry.item.p)}</div>
+        </div>`;
+      const mgFront = card.querySelector(".mg-front");
+      const mgBack = card.querySelector(".mg-back");
+      const dotsWrap = card.querySelector(".m-dots");
+      const qAddBtn = card.querySelector(".m-qadd");
+
+      const updateCardAngles = (hex) => {
+        setGarmentVisual(mgFront, entry.item, hex, "front");
+        setGarmentVisual(mgBack, entry.item, hex, "back");
+      };
+      updateCardAngles(entry.item.c[0][1]);
+
+      entry.item.c.forEach(([cname, chex], cIdx) => {
+        const dot = document.createElement("button");
+        dot.style.background = chex;
+        dot.title = cname;
+        if (cIdx === 0) dot.classList.add("active");
+        dot.addEventListener("click", (e) => {
+          e.stopPropagation();
+          activeColorIdx = cIdx;
+          dotsWrap.querySelectorAll("button").forEach((b, j) => b.classList.toggle("active", j === cIdx));
+          updateCardAngles(chex);
+        });
+        dotsWrap.appendChild(dot);
+      });
+
+      qAddBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const [cname, chex] = entry.item.c[activeColorIdx];
+        addToCart(entry.item, entry.cat, selectedSize, cname, chex);
+        qAddBtn.textContent = "Added";
+        setTimeout(() => { qAddBtn.textContent = "+ Bag"; }, 900);
+      });
+
+      card.addEventListener("click", () => openProductModal(entry.cat, entry.item, entry.idx));
+      mosaicGrid.appendChild(card);
+    });
+
+    if (reduced || !("IntersectionObserver" in window)) {
+      mosaicGrid.querySelectorAll(".m-card").forEach(c => c.classList.add("in-view"));
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add("in-view");
+            io.unobserve(en.target);
+          }
+        });
+      }, {root: viewHome, threshold: 0.08, rootMargin: "0px 0px -24px 0px"});
+      mosaicGrid.querySelectorAll(".m-card").forEach((c, idx) => {
+        c.style.transitionDelay = `${Math.min(idx % 6, 5) * 45}ms`;
+        io.observe(c);
+      });
+    }
+  }
+
+  // Product Detail Modal
+  function openProductModal(cat, item, idx) {
+    pdContext = {cat, item, idx, side: "front"};
+    pdCat.textContent = cat;
+    pdTitle.textContent = item.n;
+    pdPrice.textContent = formatINR(item.p);
+    pdDesc.textContent = item.desc;
+    pdFrontBtn.classList.add("active");
+    pdBackBtn.classList.remove("active");
+    setGarmentVisual(pdImg, item, item.c[0][1], "front");
+    pdBackdrop.classList.add("open");
+  }
+  pdFrontBtn.addEventListener("click", () => {
+    if (!pdContext) return;
+    pdFrontBtn.classList.add("active"); pdBackBtn.classList.remove("active");
+    setGarmentVisual(pdImg, pdContext.item, pdContext.item.c[0][1], "front");
+  });
+  pdBackBtn.addEventListener("click", () => {
+    if (!pdContext) return;
+    pdBackBtn.classList.add("active"); pdFrontBtn.classList.remove("active");
+    setGarmentVisual(pdImg, pdContext.item, pdContext.item.c[0][1], "back");
+  });
+  pdClose.addEventListener("click", () => pdBackdrop.classList.remove("open"));
+  pdBackdrop.addEventListener("click", e => { if (e.target === pdBackdrop) pdBackdrop.classList.remove("open"); });
+
+  pdTryOn.addEventListener("click", () => {
+    if (!pdContext) return;
+    pdBackdrop.classList.remove("open");
+    if (CATALOG[pdContext.cat] && pdContext.cat !== "Bottoms") {
+      activeCat = pdContext.cat;
+      ITEMS = CATALOG[activeCat];
+      tabBtns.forEach(b => b.classList.toggle("active", b.dataset.cat === activeCat));
+      positionTabPill();
+      populateCards();
+    }
+    target = pdContext.idx;
+    pos = target;
+    shownKey = null;
+    switchView("tryon");
+    runTryOn(pdContext.item, 0);
+  });
+
+  pdAddCart.addEventListener("click", () => {
+    if (!pdContext) return;
+    addToCart(pdContext.item, pdContext.cat, selectedSize, pdContext.item.c[0][0], pdContext.item.c[0][1]);
+    pdBackdrop.classList.remove("open");
+    toggleCart(true);
+  });
+
+  // Cart, Checkout & Order Confirmation
+  function addToCart(item, category, size, color, colorHex) {
+    const existing = store.cart.find(e => e.name === item.n && e.size === size && e.color === color && e.category === category);
+    if (existing) existing.qty++;
+    else store.cart.push({name: item.n, category, price: item.p, size, color, colorHex, qty: 1, type: item.type, print: item.print});
+    saveStore();
+    renderCart();
+  }
+
+  function renderCart() {
+    const totalQty = store.cart.reduce((s, it) => s + it.qty, 0);
+    cartBadge.textContent = totalQty;
+    cartBadge.classList.toggle("show", totalQty > 0);
+
+    const subtotal = store.cart.reduce((s, it) => s + it.price * it.qty, 0);
+    const delivery = subtotal > 0 && subtotal < 2999 ? 149 : 0;
+    const total = subtotal + delivery;
+
+    if (cartMode === "confirm" && lastOrder) {
+      cartTitle.textContent = "ORDER CONFIRMED";
+      cartFoot.style.display = "none";
+      cartList.innerHTML = `
+        <div class="confirm-check">&#10003;</div>
+        <div style="text-align:center;font-size:15px;font-weight:700">Thank you, ${lastOrder.customer}</div>
+        <div style="text-align:center;font-size:12px;opacity:.85">Order ID: <strong>${lastOrder.id}</strong> · ${lastOrder.date}</div>
+        <div class="order-card" style="margin-top:8px">
+          <div class="order-top"><span>Status</span><span>${lastOrder.status}</span></div>
+          <div class="order-meta">Payment: ${lastOrder.payment}</div>
+          <div class="order-meta">Deliver to: ${lastOrder.address}</div>
+          <div class="order-meta" style="margin-top:4px">${lastOrder.items.map(i => `${i.qty}× ${i.name} (${i.size}, ${i.color}) — ${formatINR(i.price * i.qty)}`).join("<br>")}</div>
+          <div class="order-top" style="margin-top:6px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px"><span>Total Paid</span><span>${formatINR(lastOrder.total)}</span></div>
+        </div>
+        <button class="cart-checkout" id="viewOrdersBtn">View Order History</button>
+      `;
+      document.getElementById("viewOrdersBtn").addEventListener("click", () => {
+        toggleCart(false);
+        switchView("profile");
+      });
+      return;
+    }
+
+    if (cartMode === "checkout") {
+      cartTitle.textContent = "CHECKOUT";
+      cartFoot.style.display = "none";
+      const p = store.profile;
+      cartList.innerHTML = `
+        <form class="checkout-form" id="checkoutForm">
+          <input required id="coName" placeholder="Full Name" value="${p.name}">
+          <input required id="coPhone" placeholder="Phone Number" value="${p.phone}">
+          <input required id="coAddr" placeholder="Delivery Address" value="${p.addr}, ${p.city} - ${p.pin}">
+          <select id="coPay">
+            <option value="UPI">UPI (GPay / PhonePe / Paytm)</option>
+            <option value="Card">Credit / Debit Card</option>
+            <option value="COD">Cash on Delivery</option>
+          </select>
+          <div class="cart-row" style="margin-top:6px"><span>Items (${totalQty})</span><span>${formatINR(subtotal)}</span></div>
+          <div class="cart-row"><span>Delivery</span><span>${delivery === 0 ? "FREE" : formatINR(delivery)}</span></div>
+          <div class="cart-total"><span>Total Payable</span><span>${formatINR(total)}</span></div>
+          <button type="submit" class="cart-checkout">Place Order</button>
+          <button type="button" class="btn-secondary" id="coBack" style="width:100%">Back to Bag</button>
+        </form>
+      `;
+      document.getElementById("coBack").addEventListener("click", () => { cartMode = "bag"; renderCart(); });
+      document.getElementById("checkoutForm").addEventListener("submit", e => {
+        e.preventDefault();
+        lastOrder = {
+          id: "IH-" + Math.floor(100000 + Math.random() * 900000),
+          date: new Date().toLocaleDateString("en-IN", {day:"2-digit", month:"short", year:"numeric"}),
+          customer: document.getElementById("coName").value,
+          address: document.getElementById("coAddr").value,
+          payment: document.getElementById("coPay").value,
+          items: [...store.cart],
+          total,
+          status: "Confirmed"
+        };
+        store.orders.unshift(lastOrder);
+        store.cart = [];
+        saveStore();
+        cartMode = "confirm";
+        renderCart();
+      });
+      return;
+    }
+
+    cartTitle.textContent = "INVISIBLE HAND · BAG";
+    cartFoot.style.display = store.cart.length ? "flex" : "none";
+    cartSubtotal.textContent = formatINR(subtotal);
+    cartDelivery.textContent = delivery === 0 ? "FREE" : formatINR(delivery);
+    cartTotal.textContent = formatINR(total);
+
+    if (!store.cart.length) {
+      cartList.innerHTML = `<div class="cart-empty">Your INVISIBLE HAND bag is empty.<br>Select a garment and tap Add to Cart.</div>`;
+      return;
+    }
+    cartList.innerHTML = "";
+    store.cart.forEach((entry, idx) => {
+      const row = document.createElement("div");
+      row.className = "cart-item";
+      row.innerHTML = `
+        <div class="cthumb"><div class="tg"></div></div>
+        <div class="cmeta">
+          <div class="cname">${entry.name}</div>
+          <div class="csub">${entry.size} · ${entry.color} · ${formatINR(entry.price)}</div>
+        </div>
+        <div class="cqty">
+          <button data-act="dec">&minus;</button>
+          <span>${entry.qty}</span>
+          <button data-act="inc">+</button>
+        </div>`;
+      setGarmentVisual(row.querySelector(".tg"), {type: entry.type || "tee", print: entry.print || ""}, entry.colorHex || "#f4f2ee");
+      row.querySelector('[data-act="dec"]').addEventListener("click", () => {
+        entry.qty--;
+        if (entry.qty <= 0) store.cart.splice(idx, 1);
+        saveStore(); renderCart();
+      });
+      row.querySelector('[data-act="inc"]').addEventListener("click", () => {
+        entry.qty++;
+        saveStore(); renderCart();
+      });
+      cartList.appendChild(row);
+    });
+  }
+
+  function toggleCart(open) {
+    const isOpen = open ?? !cartDrawer.classList.contains("open");
+    if (isOpen && cartMode === "confirm" && store.cart.length > 0) cartMode = "bag";
+    cartDrawer.classList.toggle("open", isOpen);
+    cartBackdrop.classList.toggle("open", isOpen);
+    railCart.classList.toggle("active", isOpen);
+    renderCart();
+  }
+
+  bAdd.addEventListener("click", () => {
+    const idx = mod(Math.round(target), N);
+    const item = ITEMS[idx];
+    const [colorName, colorHex] = item.c[selectedColorIdx] || item.c[0];
+    addToCart(item, activeCat, selectedSize, colorName, colorHex);
+    const prev = bAdd.textContent;
+    bAdd.textContent = "Added";
+    setTimeout(() => { bAdd.textContent = prev; }, 900);
+  });
+
+  cartCheckout.addEventListener("click", () => {
+    if (!store.cart.length) return;
+    cartMode = "checkout";
+    renderCart();
+  });
+  railCart.addEventListener("click", () => toggleCart());
+  cartClose.addEventListener("click", () => toggleCart(false));
+  cartBackdrop.addEventListener("click", () => toggleCart(false));
+
+  // Profile Page
+  function renderProfile() {
+    const p = store.profile;
+    document.getElementById("pName").value = p.name;
+    document.getElementById("pEmail").value = p.email;
+    document.getElementById("pPhone").value = p.phone;
+    document.getElementById("pGender").value = p.gender;
+    document.getElementById("pDob").value = p.dob;
+    document.getElementById("pAddr").value = p.addr;
+    document.getElementById("pCity").value = p.city;
+    document.getElementById("pState").value = p.state;
+    document.getElementById("pPin").value = p.pin;
+    document.getElementById("pHeaderName").textContent = p.name;
+    document.getElementById("pHeaderEmail").textContent = p.email;
+    document.getElementById("pAvatar").textContent = p.name.split(" ").map(s => s[0]).join("").slice(0, 2).toUpperCase();
+
+    const total = store.orders.length;
+    const delivered = store.orders.filter(o => o.status === "Delivered").length;
+    const pending = store.orders.filter(o => o.status === "Confirmed" || o.status === "Pending").length;
+    const cancelled = store.orders.filter(o => o.status === "Cancelled").length;
+    document.getElementById("pStats").innerHTML = `
+      <div class="p-stat"><strong>${total}</strong><span>Total Orders</span></div>
+      <div class="p-stat"><strong>${delivered}</strong><span>Delivered</span></div>
+      <div class="p-stat"><strong>${pending}</strong><span>Active / Pending</span></div>
+      <div class="p-stat"><strong>${cancelled}</strong><span>Cancelled</span></div>
+    `;
+    const listEl = document.getElementById("pOrdersList");
+    if (!store.orders.length) {
+      listEl.innerHTML = `<div style="font-size:13px;opacity:.75">No orders placed yet.</div>`;
+    } else {
+      listEl.innerHTML = store.orders.map(o => `
+        <div class="order-card">
+          <div class="order-top"><span>${o.id} · ${o.date}</span><span>${o.status} · ${formatINR(o.total)}</span></div>
+          <div class="order-meta">${o.items.map(i => `${i.qty}× ${i.name} (${i.size}, ${i.color})`).join(", ")}</div>
+          <div class="order-meta">Deliver to: ${o.address}</div>
+        </div>
+      `).join("");
+    }
+  }
+
+  document.getElementById("pSaveBtn").addEventListener("click", () => {
+    store.profile = {
+      name: document.getElementById("pName").value,
+      email: document.getElementById("pEmail").value,
+      phone: document.getElementById("pPhone").value,
+      gender: document.getElementById("pGender").value,
+      dob: document.getElementById("pDob").value,
+      addr: document.getElementById("pAddr").value,
+      city: document.getElementById("pCity").value,
+      state: document.getElementById("pState").value,
+      pin: document.getElementById("pPin").value
+    };
+    saveStore();
+    renderProfile();
+    const btn = document.getElementById("pSaveBtn");
+    btn.textContent = "Saved";
+    setTimeout(() => { btn.textContent = "Save Profile"; }, 1000);
+  });
+
+  // Size selection
+  bSizes.addEventListener("click", e => {
+    const btn = e.target.closest("button[data-size]");
+    if (!btn) return;
+    selectedSize = btn.dataset.size;
+    bSizes.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+  });
+
+  // Top Tabs
+  tabBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeCat = btn.dataset.cat;
+      tabBtns.forEach(b => b.classList.toggle("active", b === btn));
+      positionTabPill();
+      ITEMS = CATALOG[activeCat];
+      populateCards();
+      shownKey = null;
+      target += 5;
+    });
+  });
+
+  // Drag & Click
+  stageEl.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || currentView !== "tryon") return;
+    dragging = true; moved = 0; dragStartX = lastX = e.clientX; dragStartPos = pos; lastT = performance.now(); vel = 0;
+    stageEl.setPointerCapture(e.pointerId);
+    setCursorMode("drag"); curEl.classList.add("down");
+  });
+  stageEl.addEventListener("pointermove", e => {
+    if (!dragging) return;
+    const now = performance.now();
+    const dx = e.clientX - dragStartX;
+    moved = Math.max(moved, Math.abs(dx));
+    vel = (e.clientX - lastX) / Math.max(1, now - lastT);
+    lastX = e.clientX; lastT = now;
+    pos = dragStartPos - dx / XS[1];
+  });
+  function endDrag(e) {
+    if (!dragging) return;
+    dragging = false; curEl.classList.remove("down");
+    if (moved < 6) {
+      const cardEl = document.elementFromPoint(e.clientX, e.clientY)?.closest(".card");
+      if (cardEl) {
+        const idx = Number(cardEl.dataset.idx);
+        target = Math.round(pos + (mod(idx - pos + 5, 10) - 5));
+      } else target = Math.round(pos);
+    } else target = Math.round(pos - vel * 3.2);
+  }
+  stageEl.addEventListener("pointerup", endDrag);
+  stageEl.addEventListener("pointercancel", endDrag);
+
+  window.addEventListener("wheel", e => {
+    if (currentView !== "tryon" || cartDrawer.classList.contains("open")) return;
+    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    wheelAcc += d;
+    const now = performance.now();
+    if (Math.abs(wheelAcc) > 60 && now - lastWheelStep >= 260) {
+      target += wheelAcc > 0 ? 1 : -1;
+      wheelAcc = 0; lastWheelStep = now;
+    }
+  }, {passive:true});
+
+  window.addEventListener("keydown", e => {
+    if (e.key === "Escape") { toggleCart(false); pdBackdrop.classList.remove("open"); }
+    if (currentView !== "tryon") return;
+    if (e.key === "ArrowRight") target += 1;
+    else if (e.key === "ArrowLeft") target -= 1;
+  });
+  btnPrev.addEventListener("click", () => { target -= 1; });
+  btnNext.addEventListener("click", () => { target += 1; });
+
+  function setCursorMode(mode) {
+    curEl.classList.remove("try", "drag", "btn");
+    if (mode) curEl.classList.add(mode);
+  }
+  if (finePointer) {
+    window.addEventListener("pointermove", e => {
+      curEl.style.opacity = "1";
+      curTX = e.clientX; curTY = e.clientY;
+      ptrX = e.clientX / W - 0.5; ptrY = e.clientY / H - 0.5;
+      if (!dragging) {
+        if (e.target.closest("button")) setCursorMode("btn");
+        else if (e.target.closest(".card") && currentView === "tryon") setCursorMode("try");
+        else setCursorMode("drag");
+      }
+    });
+    window.addEventListener("pointerdown", () => curEl.classList.add("down"));
+    window.addEventListener("pointerup", () => curEl.classList.remove("down"));
+  }
+
+  // Animation loop
+  function tick(ms) {
+    const t = ms * 0.001;
+    if (intro < 1) intro = Math.min(1, intro + 0.012);
+    const ie = reduced ? 1 : 1 - Math.pow(1 - intro, 3);
+
+    if (!dragging) {
+      if (reduced) pos = target;
+      else pos += (target - pos) * 0.11;
+    }
+
+    sx += (ptrX - sx) * 0.06;
+    sy += (ptrY - sy) * 0.06;
+
+    roomEl.style.transform = `translate3d(${-sx * 22}px, ${-sy * 14}px, 0) scale(${1.08 - 0.03 * ie})`;
+    ghostEl.style.transform = `translate(calc(-50% - ${sx * 40}px), ${-sy * 16}px)`;
+    ghostSpans.forEach((sp, i) => { sp.style.transform = `translateY(${(1 - ie) * (60 + 30 * i)}px)`; });
+
+    for (let i = 0; i < TOTAL; i++) {
+      const c = cards[i];
+      const u = mod(i - pos + 5, 10) - 5;
+      const a = Math.abs(u);
+      const sg = Math.sign(u);
+      const x = sg * xAt(a) * ie;
+      let s, z, op, ry, blur = 0;
+      if (a < 1) {
+        s = 0.55 + 0.45 * a; z = -260 * (1 - a); op = a; ry = -sg * 16 * a;
+      } else {
+        s = 1 / (1 + 0.3 * Math.pow(a - 1, 1.15)); z = -110 * (a - 1);
+        op = a > 3.4 ? Math.max(0, 1 - (a - 3.4) / 0.8) : 1;
+        ry = -sg * (16 + 9 * Math.min(2, a - 1));
+        blur = Math.max(0, a - 1.6) * 2.4;
+      }
+      const bob = reduced ? 0 : Math.sin(t * 1.1 + c.seed) * H * 0.006 * Math.min(1, a);
+      const y = bob - (1 - s) * H * 0.04;
+      ry += sx * 10;
+
+      const finalOp = op * ie;
+      if (finalOp < 0.01) c.el.style.visibility = "hidden";
+      else {
+        c.el.style.visibility = "visible";
+        c.el.style.opacity = finalOp;
+        c.el.style.zIndex = a < 1 ? 1 : Math.round(100 - 10 * a);
+        c.el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
+        c.el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) perspective(1300px) translateZ(${z.toFixed(2)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${(-sy * 6).toFixed(2)}deg) scale(${(s * (0.6 + 0.4 * ie)).toFixed(4)})`;
+      }
+    }
+
+    if (!dragging && Math.abs(target - pos) < 0.02) {
+      const idx = mod(Math.round(target), N);
+      const key = `${activeCat}:${idx}`;
+      if (key !== shownKey) {
+        shownKey = key;
+        runTryOn(ITEMS[idx], 0);
+      }
+    }
+
+    if (finePointer) {
+      curX += (curTX - curX) * 0.22;
+      curY += (curTY - curY) * 0.22;
+      curEl.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0)`;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  populateCards();
+  renderHome();
+  renderCart();
+  updateMetrics();
+  window.addEventListener("resize", updateMetrics);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(positionTabPill);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
