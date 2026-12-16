@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INVISIBLE HAND — Admin 3D Garment Studio</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0b0d;
+  --panel:#141418;
+  --border:rgba(255,255,255,.1);
+  --text:#f5f5f7;
+  --muted:#8e8e93;
+  --accent:#ffffff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit;background:none;border:none;outline:none}
+button{cursor:pointer}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-card{width:min(380px,100%);background:var(--panel);border:1px solid var(--border);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.login-card h1{font-size:18px;letter-spacing:.12em}
+.login-card p{font-size:12px;color:var(--muted)}
+.inp{width:100%;padding:10px 12px;border-radius:10px;background:#1c1c22;border:1px solid var(--border);font-size:13px}
+.btn{padding:10px 16px;border-radius:10px;background:var(--accent);color:#000;font-weight:600;font-size:13px}
+.btn-sec{padding:8px 14px;border-radius:10px;background:#1f1f26;border:1px solid var(--border);font-size:12px;font-weight:600}
+.app{display:none;min-height:100vh;grid-template-columns:240px 1fr}
+.app.open{display:grid}
+.sidebar{background:var(--panel);border-right:1px solid var(--border);padding:22px 14px;display:flex;flex-direction:column;gap:6px}
+.sb-brand{font-size:13px;font-weight:800;letter-spacing:.16em;padding:0 10px 16px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.sb-brand span{display:block;font-size:10px;font-weight:500;color:var(--muted);letter-spacing:.06em;margin-top:3px}
+.nav-btn{text-align:left;padding:10px 12px;border-radius:10px;font-size:13px;color:var(--muted);transition:all .2s}
+.nav-btn:hover,.nav-btn.active{background:rgba(255,255,255,.08);color:#fff}
+.main{padding:26px 30px;overflow-y:auto;display:flex;flex-direction:column;gap:22px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+.m-box{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px}
+.m-box strong{font-size:24px;display:block}
+.m-box span{font-size:11px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--border)}
+th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.badge{padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;background:rgba(255,255,255,.1)}
+.badge.pub,.badge.approved{background:rgba(52,199,89,.18);color:#34c759}
+.badge.awaiting_review,.badge.processing{background:rgba(255,204,0,.18);color:#ffcc00}
+.badge.rejected,.badge.failed{background:rgba(255,69,58,.18);color:#ff453a}
+.dropzone{border:1.5px dashed rgba(255,255,255,.25);border-radius:14px;padding:28px;text-align:center;font-size:13px;color:var(--muted)}
+.viewer-box{height:380px;border-radius:16px;background:#0e0e12;border:1px solid var(--border);position:relative;overflow:hidden}
+.viewer-controls{position:absolute;bottom:12px;left:12px;display:flex;gap:6px;z-index:5}
+@media(max-width:860px){.app.open{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="login-wrap" id="loginWrap">
+  <form class="login-card" id="loginForm">
+    <h1>INVISIBLE HAND</h1>
+    <p>Admin 3D Garment Studio · Sign in to continue</p>
+    <input type="password" class="inp" id="adminPass" placeholder="Admin Password (default: invisiblehand2026)" required>
+    <button type="submit" class="btn">Enter Studio</button>
+    <div id="loginErr" style="font-size:12px;color:#ff453a"></div>
+  </form>
+</div>
+
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="sb-brand">INVISIBLE HAND<span>3D Garment Studio</span></div>
+    <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+    <button class="nav-btn" data-tab="products">Products</button>
+    <button class="nav-btn" data-tab="ai">AI Garment Generator</button>
+    <button class="nav-btn" data-tab="manual">Manual 3D Upload</button>
+    <button class="nav-btn" data-tab="review">3D Model Review Studio</button>
+    <button class="nav-btn" data-tab="settings">Settings &amp; Logs</button>
+    <div style="margin-top:auto;padding-top:14px;border-top:1px solid var(--border)">
+      <a href="/" style="font-size:12px;color:var(--muted);text-decoration:none">&larr; Back to Storefront</a>
+    </div>
+  </aside>
+
+  <main class="main" id="mainArea"></main>
+</div>
+
+<script>
+const formatINR = n => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n);
+let state = { tab: "dashboard", data: null, reviewAsset: null, token: sessionStorage.getItem("ih_admin_token") || "" };
+
+async function api(url, opts = {}) {
+  const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+  if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+  const res = await fetch(url, { credentials: "same-origin", ...opts, headers });
+  if (res.status === 401) {
+    state.token = "";
+    sessionStorage.removeItem("ih_admin_token");
+    document.getElementById("loginWrap").style.display = "grid";
+    document.getElementById("app").classList.remove("open");
+    throw new Error("Unauthorized");
+  }
+  return res.json();
+}
+
+async function loadDashboard() {
+  state.data = await api("/api/admin/dashboard");
+  render();
+}
+
+document.getElementById("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const errEl = document.getElementById("loginErr");
+  errEl.textContent = "";
+  const password = document.getElementById("adminPass").value.trim();
+  try {
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password })
+    });
+    const data = await res.json();
+    if (!res.ok) { errEl.textContent = data.error || "Invalid password"; return; }
+    state.token = data.token;
+    sessionStorage.setItem("ih_admin_token", data.token);
+    document.getElementById("loginWrap").style.display = "none";
+    document.getElementById("app").classList.add("open");
+    loadDashboard();
+  } catch (err) {
+    errEl.textContent = "Server connection failed. Make sure server.mjs is running.";
+  }
+});
+
+if (state.token) {
+  document.getElementById("loginWrap").style.display = "none";
+  document.getElementById("app").classList.add("open");
+  loadDashboard().catch(() => {});
+}
+
+document.querySelectorAll(".nav-btn").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  state.tab = b.dataset.tab;
+  render();
+}));
+
+async function mountThreeViewer(container, glbUrl) {
+  try {
+    const THREE = await import("three");
+    const { OrbitControls } = await import("three/addons/controls/OrbitControls.js");
+    const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+    const w = container.clientWidth || 600, h = container.clientHeight || 380;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e0e12);
+    const camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 100);
+    camera.position.set(0, 0.4, 2.4);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.prepend(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.2;
+
+    scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+    const key = new THREE.DirectionalLight(0xffffff, 1.6);
+    key.position.set(2, 3, 2);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xaaccff, 0.8);
+    rim.position.set(-2, 2, -2);
+    scene.add(rim);
+    scene.add(new THREE.GridHelper(4, 12, 0x333340, 0x1c1c24));
+
+    if (glbUrl) {
+      new GLTFLoader().load(glbUrl, gltf => {
+        gltf.scene.traverse(obj => {
+          if (obj.isMesh && obj.material) {
+            obj.material.side = THREE.DoubleSide;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(gltf.scene);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3()).length() || 1;
+        gltf.scene.position.sub(center);
+        gltf.scene.scale.setScalar(1.6 / size);
+        scene.add(gltf.scene);
+      });
+    }
+
+    let animId;
+    const loop = () => { animId = requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); };
+    loop();
+    return { camera, controls, dispose: () => { cancelAnimationFrame(animId); renderer.dispose(); } };
+  } catch (e) {
+    console.error("Three.js load error:", e);
+    container.insertAdjacentHTML("afterbegin", `<div style="padding:20px;color:#8e8e93;font-size:13px">3D Preview error: ${e.message}</div>`);
+    return { camera: { position: { set() {} } }, controls: { update() {} } };
+  }
+}
+
+function render() {
+  const main = document.getElementById("mainArea");
+  const d = state.data;
+  if (!d) return;
+
+  if (state.tab === "dashboard") {
+    const m = d.metrics;
+    main.innerHTML = `
+      <h2 style="font-size:20px">Studio Overview</h2>
+      <div class="metrics">
+        <div class="m-box"><strong>${m.totalProducts}</strong><span>Total Products</span></div>
+        <div class="m-box"><strong>${m.publishedProducts}</strong><span>Published</span></div>
+        <div class="m-box"><strong>${m.draftProducts}</strong><span>Drafts</span></div>
+        <div class="m-box"><strong>${m.aiModels}</strong><span>AI Models</span></div>
+        <div class="m-box"><strong>${m.manualModels}</strong><span>Manual GLBs</span></div>
+        <div class="m-box"><strong>${m.awaitingApproval}</strong><span>Awaiting Review</span></div>
+        <div class="m-box"><strong>${m.failedTasks}</strong><span>Failed Tasks</span></div>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:14px">Recent AI &amp; Model Tasks</h3>
+        <table><thead><tr><th>Task</th><th>Provider</th><th>Mode</th><th>Status</th></tr></thead>
+        <tbody>${d.generationTasks.slice(0, 6).map(t => `<tr><td>${t.productName}</td><td>${t.provider}</td><td>${t.mode}</td><td><span class="badge ${t.status}">${t.status}</span></td></tr>`).join("") || "<tr><td colspan=4 style='color:var(--muted)'>No tasks yet</td></tr>"}</tbody></table>
+      </div>`;
+  }
+
+  if (state.tab === "products") {
+    main.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2 style="font-size:20px">Products (${d.products.length})</h2>
+        <button class="btn" id="newProdBtn">+ New 3D Product</button>
+      </div>
+      <div class="panel">
+        <table><thead><tr><th>Name</th><th>Category</th><th>Price</th><th>3D Model</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${d.products.map(p => `
+          <tr>
+            <td><strong>${p.name}</strong><div style="font-size:11px;color:var(--muted)">${p.sku}</div></td>
+            <td>${p.category}</td>
+            <td>${formatINR(p.price)}</td>
+            <td>${p.modelAssetId ? "<span class='badge approved'>Attached</span>" : "<span class='badge'>None</span>"}</td>
+            <td><span class="badge ${p.status === "published" ? "pub" : ""}">${p.status}</span></td>
+            <td style="display:flex;gap:6px">
+              <button class="btn-sec" data-pub="${p.id}" data-st="${p.status}">${p.status === "published" ? "Unpublish" : "Publish"}</button>
+              <button class="btn-sec" data-del="${p.id}">Delete</button>
+            </td>
+          </tr>`).join("")}
+        </tbody></table>
+      </div>`;
+    document.getElementById("newProdBtn").onclick = () => { document.querySelector('[data-tab="ai"]').click(); };
+    main.querySelectorAll("[data-pub]").forEach(b => b.onclick = async () => {
+      const next = b.dataset.st === "published" ? "draft" : "published";
+      await api(`/api/admin/products/${b.dataset.pub}`, { method: "PATCH", body: JSON.stringify({ status: next }) });
+      loadDashboard();
+    });
+    main.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
+      if (!confirm("Delete this product?")) return;
+      await api(`/api/admin/products/${b.dataset.del}`, { method: "DELETE" });
+      loadDashboard();
+    });
+  }
+
+  if (state.tab === "ai") {
+    main.innerHTML = `
+      <h2 style="font-size:20px">Method A · AI Image-to-3D Generator</h2>
+      <form class="panel" id="aiForm">
+        <div class="grid-2">
+          <input class="inp" id="aiName" placeholder="Product Name" required>
+          <select class="inp" id="aiCat"><option>Hoodies</option><option>T-shirts</option><option>Bottoms</option><option>Casual</option><option>Shirts</option><option>Designer Shirts</option></select>
+          <input class="inp" id="aiPrice" type="number" placeholder="Price (INR)" value="2499" required>
+          <select class="inp" id="aiProv"><option value="meshy">Meshy AI (${d.providers.meshy.mode})</option><option value="tripo">Tripo AI (${d.providers.tripo.mode})</option></select>
+        </div>
+        <textarea class="inp" id="aiDesc" rows="2" placeholder="Garment description &amp; fabric notes"></textarea>
+        <input class="inp" id="aiImg" placeholder="Front Reference Image URL (optional in mock-dev)">
+        <button type="submit" class="btn">Generate 3D Garment</button>
+      </form>`;
+    document.getElementById("aiForm").onsubmit = async e => {
+      e.preventDefault();
+      const prodRes = await api("/api/admin/products", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("aiName").value,
+          category: document.getElementById("aiCat").value,
+          price: document.getElementById("aiPrice").value,
+          description: document.getElementById("aiDesc").value
+        })
+      });
+      await api("/api/admin/ai/generate", {
+        method: "POST",
+        body: JSON.stringify({
+          productId: prodRes.product.id,
+          name: prodRes.product.name,
+          category: prodRes.product.category,
+          provider: document.getElementById("aiProv").value,
+          frontImage: document.getElementById("aiImg").value
+        })
+      });
+      alert("AI generation task submitted! Check 3D Model Review Studio in ~2 seconds.");
+      setTimeout(loadDashboard, 2400);
+    };
+  }
+
+  if (state.tab === "manual") {
+    main.innerHTML = `
+      <h2 style="font-size:20px">Method B · Manual GLB / GLTF Upload</h2>
+      <form class="panel" id="manForm">
+        <select class="inp" id="manProd">${d.products.map(p => `<option value="${p.id}">${p.name} (${p.category})</option>`).join("")}</select>
+        <div class="dropzone">
+          <input type="file" id="glbFile" accept=".glb,.gltf" required>
+          <p style="margin-top:8px">Select a self-contained .glb file (validated on backend)</p>
+        </div>
+        <button type="submit" class="btn">Upload &amp; Validate GLB</button>
+      </form>`;
+    document.getElementById("manForm").onsubmit = async e => {
+      e.preventDefault();
+      const file = document.getElementById("glbFile").files[0];
+      if (!file) return;
+      const buf = await file.arrayBuffer();
+      const b64 = btoa(String.fromCharCode(...new Uint8Array(buf)));
+      await api("/api/admin/models/upload", {
+        method: "POST",
+        body: JSON.stringify({ productId: document.getElementById("manProd").value, fileBase64: b64 })
+      });
+      alert("GLB uploaded & validated! Ready in 3D Model Review Studio.");
+      loadDashboard();
+    };
+  }
+
+  if (state.tab === "review") {
+    const assets = d.modelAssets;
+    const current = state.reviewAsset || assets[0];
+    main.innerHTML = `
+      <h2 style="font-size:20px">3D Model Review Studio</h2>
+      <div class="grid-2">
+        <div class="viewer-box" id="revViewer">
+          <div class="viewer-controls">
+            <button class="btn-sec" id="vReset">Reset</button>
+            <button class="btn-sec" id="vFront">Front</button>
+            <button class="btn-sec" id="vBack">Back</button>
+          </div>
+        </div>
+        <div class="panel">
+          <select class="inp" id="revSelect">${assets.map(a => `<option value="${a.id}" ${current && a.id === current.id ? "selected" : ""}>${a.id} · ${a.creationMethod.toUpperCase()} (${a.approvalStatus})</option>`).join("")}</select>
+          ${current ? `
+            <div style="font-size:13px;color:var(--muted)">Source: ${current.providerName} · Size: ${(current.fileSize/1024).toFixed(1)} KB</div>
+            <div style="display:flex;gap:10px;margin-top:8px">
+              <button class="btn" id="revApprove">Approve Model</button>
+              <button class="btn-sec" id="revReject">Reject</button>
+            </div>` : "<p style='color:var(--muted)'>No 3D models uploaded or generated yet.</p>"}
+        </div>
+      </div>`;
+    if (current) {
+      mountThreeViewer(document.getElementById("revViewer"), current.processedGlbUrl).then(v => {
+        document.getElementById("vReset").onclick = () => { v.camera.position.set(0, 0.4, 2.4); v.controls.update(); };
+        document.getElementById("vFront").onclick = () => { v.camera.position.set(0, 0.4, 2.4); v.controls.update(); };
+        document.getElementById("vBack").onclick = () => { v.camera.position.set(0, 0.4, -2.4); v.controls.update(); };
+      });
+      document.getElementById("revSelect").onchange = e => { state.reviewAsset = assets.find(a => a.id === e.target.value); render(); };
+      document.getElementById("revApprove").onclick = async () => { await api(`/api/admin/models/${current.id}/review`, { method: "POST", body: JSON.stringify({ decision: "approve" }) }); loadDashboard(); };
+      document.getElementById("revReject").onclick = async () => { await api(`/api/admin/models/${current.id}/review`, { method: "POST", body: JSON.stringify({ decision: "reject" }) }); loadDashboard(); };
+    }
+  }
+
+  if (state.tab === "settings") {
+    main.innerHTML = `
+      <h2 style="font-size:20px">Settings &amp; Audit Logs</h2>
+      <div class="panel">
+        <div>Meshy AI: <strong>${d.providers.meshy.mode}</strong> · Tripo AI: <strong>${d.providers.tripo.mode}</strong></div>
+        <div style="font-size:12px;color:var(--muted)">Set MESHY_API_KEY, TRIPO_API_KEY, and ADMIN_PASSWORD in environment variables for production.</div>
+      </div>
+      <div class="panel">
+        <h3 style="font-size:14px">Admin Action Logs</h3>
+        <table><thead><tr><th>Action</th><th>Target</th><th>Time</th></tr></thead>
+        <tbody>${d.auditLogs.map(l => `<tr><td>${l.action}</td><td>${l.target}</td><td>${new Date(l.at).toLocaleString()}</td></tr>`).join("")}</tbody></table>
+      </div>`;
+  }
+}
+</script>
+</body>
+</html>
