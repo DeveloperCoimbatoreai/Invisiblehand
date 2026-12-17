@@ -1132,6 +1132,142 @@ button,input,select,textarea{
   font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.4);
 }
 
+/* Full-Screen Product Details Page (#viewProduct) */
+#viewProduct{
+  padding:7vh max(24px,6vw) 8vh;
+  background:linear-gradient(180deg, rgba(12,12,16,.84) 0%, rgba(12,12,16,.94) 100%);
+  -webkit-backdrop-filter:blur(24px);
+  backdrop-filter:blur(24px);
+}
+.pdp-wrap{
+  max-width:1280px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:40px;
+}
+.pdp-back{
+  align-self:flex-start;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 16px;
+  border-radius:999px;
+  background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.18);
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  transition:background .25s var(--ease);
+}
+.pdp-back:hover{background:rgba(255,255,255,.2)}
+.pdp-main{
+  display:grid;
+  grid-template-columns:1.05fr .95fr;
+  gap:36px;
+  align-items:start;
+}
+.pdp-gallery{
+  border-radius:12px;
+  background:rgba(20,20,26,.72);
+  border:1px solid rgba(255,255,255,.12);
+  min-height:480px;
+  padding:28px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:20px;
+  position:relative;
+}
+.pdp-gallery .pdp-img{
+  width:100%;
+  height:360px;
+  background-repeat:no-repeat;
+  background-size:contain;
+  background-position:center;
+  filter:drop-shadow(0 22px 28px rgba(0,0,0,.45));
+  transition:transform .4s var(--ease);
+}
+.pdp-side-toggle{display:flex;gap:8px}
+.pdp-side-toggle button{
+  padding:7px 18px;border-radius:999px;font-size:12px;font-weight:600;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.16);
+}
+.pdp-side-toggle button.active{background:#fff;color:#111;border-color:#fff}
+.pdp-details{
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+}
+.pdp-cat{font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.65)}
+.pdp-title{font-size:clamp(26px, 3vw, 40px);font-weight:800;line-height:1.08;letter-spacing:-.025em}
+.pdp-price-row{display:flex;align-items:baseline;gap:12px}
+.pdp-price{font-size:24px;font-weight:700}
+.pdp-tax{font-size:12px;color:rgba(255,255,255,.6)}
+.pdp-desc{font-size:14px;line-height:1.65;color:rgba(255,255,255,.84)}
+.pdp-opt-lbl{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.72);margin-bottom:8px}
+.pdp-dots{display:flex;gap:10px}
+.pdp-dots button{width:24px;height:24px;border-radius:50%;transition:transform .2s, box-shadow .2s}
+.pdp-dots button.active{box-shadow:0 0 0 2px #0e0e12, 0 0 0 4px #fff;transform:scale(1.08)}
+.pdp-sizes{display:flex;gap:8px}
+.pdp-sizes button{
+  width:42px;height:42px;border-radius:8px;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  font-size:13px;font-weight:600;
+}
+.pdp-sizes button.active{background:#fff;color:#111;border-color:#fff}
+.pdp-actions{display:flex;gap:12px;margin-top:6px;flex-wrap:wrap}
+.pdp-actions button{flex:1;min-width:150px;height:46px;border-radius:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;transition:transform .25s var(--ease), box-shadow .3s var(--ease), background .3s var(--ease)}
+#pdpAddCart, .buy .add-btn{
+  background:linear-gradient(135deg, #22c55e, #16a34a);
+  color:#052e16;
+  border:1px solid rgba(134,239,172,.75);
+  box-shadow:0 0 12px rgba(34,197,94,.55), 0 0 28px rgba(34,197,94,.28);
+  animation:greenNeonPulse 2.4s ease-in-out infinite;
+}
+#pdpAddCart:hover, .buy .add-btn:hover{
+  background:linear-gradient(135deg, #4ade80, #22c55e);
+  box-shadow:0 0 18px rgba(74,222,128,.85), 0 0 42px rgba(34,197,94,.5);
+  transform:translateY(-1px);
+}
+@keyframes greenNeonPulse{
+  0%,100%{box-shadow:0 0 10px rgba(34,197,94,.45), 0 0 24px rgba(34,197,94,.22)}
+  50%{box-shadow:0 0 18px rgba(74,222,128,.8), 0 0 38px rgba(34,197,94,.42)}
+}
+.pdp-specs{
+  margin-top:8px;
+  border-top:1px solid rgba(255,255,255,.12);
+  padding-top:16px;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  font-size:12px;
+  color:rgba(255,255,255,.78);
+}
+.pdp-spec-box{padding:12px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.pdp-spec-box strong{display:block;color:#fff;margin-bottom:3px;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.pdp-sec-title{font-size:14px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.85);margin-bottom:16px}
+.pdp-grid{
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:16px;
+}
+.pdp-grid .m-card{opacity:1;transform:none;height:250px}
+@media (max-width:960px){
+  .pdp-main{grid-template-columns:1fr;gap:24px}
+  .pdp-gallery{min-height:320px}
+  .pdp-gallery .pdp-img{height:240px}
+  .pdp-grid{grid-template-columns:repeat(2, 1fr);gap:12px}
+  .pdp-grid .m-card{height:200px}
+}
+@media (max-width:767px){
+  .pdp-specs{grid-template-columns:1fr}
+  .pdp-back{display:none}
+  #viewProduct{padding:70px 14px 36px}
+}
+
 /* Profile Page */
 .profile-grid{
   display:grid;
@@ -1484,7 +1620,11 @@ button,input,select,textarea{
 
 <!-- Mobile App Top Bar (INVISIBLE HAND centered + Search & Filter trailing) -->
 <header class="m-topbar glass" id="mTopbar" aria-label="Mobile Navigation">
-  <div></div>
+  <div style="justify-self:start">
+    <button class="mt-btn" id="mBackBtn" aria-label="Back" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+  </div>
   <div class="mt-brand">INVISIBLE HAND</div>
   <div class="mt-actions">
     <button class="mt-btn" id="mSearchBtn" aria-label="Search">
@@ -1593,6 +1733,64 @@ button,input,select,textarea{
       <div class="filter-pills" id="homeFilters"></div>
     </div>
     <div class="mosaic-grid" id="mosaicGrid"></div>
+  </div>
+</section>
+
+<!-- Full-Screen Product Details Page -->
+<section class="view-overlay" id="viewProduct" aria-label="Product Details">
+  <div class="pdp-wrap">
+    <button class="pdp-back" id="pdpBack">&larr; Back to Collection</button>
+    <div class="pdp-main">
+      <div class="pdp-gallery">
+        <div class="pdp-img" id="pdpImg"></div>
+        <div class="pdp-side-toggle">
+          <button class="active" id="pdpFrontBtn">Front View</button>
+          <button id="pdpBackBtn">Back View</button>
+        </div>
+      </div>
+      <div class="pdp-details">
+        <div class="pdp-cat" id="pdpCat"></div>
+        <h1 class="pdp-title" id="pdpTitle"></h1>
+        <div class="pdp-price-row">
+          <div class="pdp-price" id="pdpPrice"></div>
+          <div class="pdp-tax">Inclusive of all taxes · Free delivery above ₹2,999</div>
+        </div>
+        <p class="pdp-desc" id="pdpDesc"></p>
+        <div>
+          <div class="pdp-opt-lbl" id="pdpColorLbl">Color</div>
+          <div class="pdp-dots" id="pdpDots"></div>
+        </div>
+        <div>
+          <div class="pdp-opt-lbl">Select Size</div>
+          <div class="pdp-sizes" id="pdpSizes">
+            <button data-size="S">S</button>
+            <button data-size="M" class="active">M</button>
+            <button data-size="L">L</button>
+            <button data-size="XL">XL</button>
+          </div>
+        </div>
+        <div class="pdp-actions">
+          <button class="btn-primary" id="pdpAddCart">Add to Cart</button>
+          <button class="btn-secondary" id="pdpTryOn">Try On in 3D</button>
+        </div>
+        <div class="pdp-specs">
+          <div class="pdp-spec-box"><strong>Fabric &amp; Craft</strong>Heavyweight studio-grade weave with reinforced seams.</div>
+          <div class="pdp-spec-box"><strong>Fit &amp; Silhouette</strong>Contemporary relaxed drape tailored for everyday structure.</div>
+          <div class="pdp-spec-box"><strong>Shipping</strong>Dispatched within 24–48 hours across India.</div>
+          <div class="pdp-spec-box"><strong>Returns</strong>Easy 14-day studio exchange &amp; return policy.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pdpRelatedSec">
+      <div class="pdp-sec-title">Related Products</div>
+      <div class="pdp-grid" id="pdpRelatedGrid"></div>
+    </div>
+
+    <div id="pdpRecentSec" style="display:none">
+      <div class="pdp-sec-title">Recently Viewed</div>
+      <div class="pdp-grid" id="pdpRecentGrid"></div>
+    </div>
   </div>
 </section>
 
@@ -1867,6 +2065,7 @@ button,input,select,textarea{
   const cartBadge = document.getElementById("cartBadge");
 
   const viewHome = document.getElementById("viewHome");
+  const viewProduct = document.getElementById("viewProduct");
   const viewProfile = document.getElementById("viewProfile");
   const homeFilters = document.getElementById("homeFilters");
   const mosaicGrid = document.getElementById("mosaicGrid");
@@ -2080,10 +2279,11 @@ button,input,select,textarea{
     btnNext.classList.toggle("hidden", !isTryOn);
 
     viewHome.classList.toggle("open", view === "home");
+    viewProduct.classList.toggle("open", view === "product");
     viewProfile.classList.toggle("open", view === "profile");
 
     railFit.classList.toggle("active", view === "tryon");
-    railHome.classList.toggle("active", view === "home");
+    railHome.classList.toggle("active", view === "home" || view === "product");
     railProfile.classList.toggle("active", view === "profile");
     if (view === "profile") renderProfile();
   }
@@ -2274,34 +2474,119 @@ button,input,select,textarea{
     }
   }
 
-  // Product Detail Modal
-  function openProductModal(cat, item, idx) {
-    pdContext = {cat, item, idx, side: "front"};
-    pdCat.textContent = cat;
-    pdTitle.textContent = item.n;
-    pdPrice.textContent = formatINR(item.p);
-    pdDesc.textContent = item.desc;
-    pdFrontBtn.classList.add("active");
-    pdBackBtn.classList.remove("active");
-    setGarmentVisual(pdImg, item, item.c[0][1], "front");
-    pdBackdrop.classList.add("open");
-  }
-  pdFrontBtn.addEventListener("click", () => {
-    if (!pdContext) return;
-    pdFrontBtn.classList.add("active"); pdBackBtn.classList.remove("active");
-    setGarmentVisual(pdImg, pdContext.item, pdContext.item.c[0][1], "front");
-  });
-  pdBackBtn.addEventListener("click", () => {
-    if (!pdContext) return;
-    pdBackBtn.classList.add("active"); pdFrontBtn.classList.remove("active");
-    setGarmentVisual(pdImg, pdContext.item, pdContext.item.c[0][1], "back");
-  });
-  pdClose.addEventListener("click", () => pdBackdrop.classList.remove("open"));
-  pdBackdrop.addEventListener("click", e => { if (e.target === pdBackdrop) pdBackdrop.classList.remove("open"); });
+  // Full-Screen Product Details Page + Related + Recently Viewed
+  let recentlyViewed = JSON.parse(localStorage.getItem("ih_recent") || "[]");
+  const pdpImg = document.getElementById("pdpImg");
+  const pdpFrontBtn = document.getElementById("pdpFrontBtn");
+  const pdpBackBtn = document.getElementById("pdpBackBtn");
+  const pdpCat = document.getElementById("pdpCat");
+  const pdpTitle = document.getElementById("pdpTitle");
+  const pdpPrice = document.getElementById("pdpPrice");
+  const pdpDesc = document.getElementById("pdpDesc");
+  const pdpColorLbl = document.getElementById("pdpColorLbl");
+  const pdpDots = document.getElementById("pdpDots");
+  const pdpSizes = document.getElementById("pdpSizes");
+  const pdpRelatedGrid = document.getElementById("pdpRelatedGrid");
+  const pdpRecentSec = document.getElementById("pdpRecentSec");
+  const pdpRecentGrid = document.getElementById("pdpRecentGrid");
 
-  pdTryOn.addEventListener("click", () => {
+  function buildMiniCard(cat, item, idx) {
+    const card = document.createElement("div");
+    card.className = "m-card";
+    card.innerHTML = `
+      <span class="m-badge">${cat}</span>
+      <div class="mg mg-front"></div>
+      <div class="mg mg-back"></div>
+      <div class="m-meta">
+        <div><div class="m-name">${item.n}</div></div>
+        <div class="m-price">${formatINR(item.p)}</div>
+      </div>`;
+    setGarmentVisual(card.querySelector(".mg-front"), item, item.c[0][1], "front");
+    setGarmentVisual(card.querySelector(".mg-back"), item, item.c[0][1], "back");
+    card.addEventListener("click", () => openProductModal(cat, item, idx));
+    return card;
+  }
+
+  function openProductModal(cat, item, idx) {
+    pdContext = { cat, item, idx, side: "front", colorIdx: 0, size: selectedSize };
+    pdpCat.textContent = `INVISIBLE HAND · ${cat}`;
+    pdpTitle.textContent = item.n;
+    pdpPrice.textContent = formatINR(item.p);
+    pdpDesc.textContent = item.desc;
+    pdpFrontBtn.classList.add("active");
+    pdpBackBtn.classList.remove("active");
+    pdpColorLbl.textContent = `Color · ${item.c[0][0]}`;
+    setGarmentVisual(pdpImg, item, item.c[0][1], "front");
+
+    pdpDots.innerHTML = "";
+    item.c.forEach(([cname, chex], ci) => {
+      const b = document.createElement("button");
+      b.style.background = chex;
+      b.title = cname;
+      if (ci === 0) b.classList.add("active");
+      b.addEventListener("click", () => {
+        pdContext.colorIdx = ci;
+        pdpDots.querySelectorAll("button").forEach((x, j) => x.classList.toggle("active", j === ci));
+        pdpColorLbl.textContent = `Color · ${cname}`;
+        setGarmentVisual(pdpImg, item, chex, pdContext.side);
+      });
+      pdpDots.appendChild(b);
+    });
+
+    pdpSizes.querySelectorAll("button").forEach(b => {
+      b.classList.toggle("active", b.dataset.size === pdContext.size);
+    });
+
+    // Related Products (same category, excluding current item)
+    pdpRelatedGrid.innerHTML = "";
+    (CATALOG[cat] || []).forEach((relItem, rIdx) => {
+      if (relItem.n !== item.n) pdpRelatedGrid.appendChild(buildMiniCard(cat, relItem, rIdx));
+    });
+
+    // Update & Render Recently Viewed
+    recentlyViewed = recentlyViewed.filter(r => !(r.cat === cat && r.name === item.n));
+    recentlyViewed.unshift({ cat, name: item.n, idx });
+    if (recentlyViewed.length > 8) recentlyViewed.length = 8;
+    localStorage.setItem("ih_recent", JSON.stringify(recentlyViewed));
+
+    const otherRecent = recentlyViewed.filter(r => !(r.cat === cat && r.name === item.n)).slice(0, 4);
+    pdpRecentGrid.innerHTML = "";
+    if (otherRecent.length) {
+      pdpRecentSec.style.display = "block";
+      otherRecent.forEach(r => {
+        const found = (CATALOG[r.cat] || []).find(x => x.n === r.name);
+        if (found) pdpRecentGrid.appendChild(buildMiniCard(r.cat, found, r.idx));
+      });
+    } else {
+      pdpRecentSec.style.display = "none";
+    }
+
+    switchView("product");
+    viewProduct.scrollTop = 0;
+  }
+
+  document.getElementById("pdpBack").addEventListener("click", () => switchView("home"));
+  pdpFrontBtn.addEventListener("click", () => {
     if (!pdContext) return;
-    pdBackdrop.classList.remove("open");
+    pdContext.side = "front";
+    pdpFrontBtn.classList.add("active"); pdpBackBtn.classList.remove("active");
+    setGarmentVisual(pdpImg, pdContext.item, pdContext.item.c[pdContext.colorIdx][1], "front");
+  });
+  pdpBackBtn.addEventListener("click", () => {
+    if (!pdContext) return;
+    pdContext.side = "back";
+    pdpBackBtn.classList.add("active"); pdpFrontBtn.classList.remove("active");
+    setGarmentVisual(pdpImg, pdContext.item, pdContext.item.c[pdContext.colorIdx][1], "back");
+  });
+  pdpSizes.addEventListener("click", e => {
+    const b = e.target.closest("button[data-size]");
+    if (!b || !pdContext) return;
+    pdContext.size = b.dataset.size;
+    selectedSize = b.dataset.size;
+    pdpSizes.querySelectorAll("button").forEach(x => x.classList.toggle("active", x === b));
+  });
+  document.getElementById("pdpTryOn").addEventListener("click", () => {
+    if (!pdContext) return;
     if (CATALOG[pdContext.cat] && pdContext.cat !== "Bottoms") {
       activeCat = pdContext.cat;
       ITEMS = CATALOG[activeCat];
@@ -2313,13 +2598,12 @@ button,input,select,textarea{
     pos = target;
     shownKey = null;
     switchView("tryon");
-    runTryOn(pdContext.item, 0);
+    runTryOn(pdContext.item, pdContext.colorIdx);
   });
-
-  pdAddCart.addEventListener("click", () => {
+  document.getElementById("pdpAddCart").addEventListener("click", () => {
     if (!pdContext) return;
-    addToCart(pdContext.item, pdContext.cat, selectedSize, pdContext.item.c[0][0], pdContext.item.c[0][1]);
-    pdBackdrop.classList.remove("open");
+    const [cname, chex] = pdContext.item.c[pdContext.colorIdx];
+    addToCart(pdContext.item, pdContext.cat, pdContext.size, cname, chex);
     toggleCart(true);
   });
 
@@ -2715,10 +2999,15 @@ button,input,select,textarea{
     updateRailVisibility();
   }
 
+  const mBackBtn = document.getElementById("mBackBtn");
+  mBackBtn.addEventListener("click", () => switchView("home"));
+
   function updateRailVisibility() {
-    const shouldHide = currentView === "home" && heroVisible && !heroDismissed;
-    railEl.classList.toggle("hero-hidden", shouldHide);
-    if (mTopbar) mTopbar.classList.toggle("hero-hidden", shouldHide);
+    const isHero = currentView === "home" && heroVisible && !heroDismissed;
+    const isPdp = currentView === "product";
+    railEl.classList.toggle("hero-hidden", isHero || isPdp);
+    if (mTopbar) mTopbar.classList.toggle("hero-hidden", isHero);
+    if (mBackBtn) mBackBtn.style.display = isPdp ? "grid" : "none";
   }
 
   // IntersectionObserver: hide rail during hero, and dismiss hero once scrolled past
